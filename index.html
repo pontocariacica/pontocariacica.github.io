@@ -253,6 +253,11 @@ tbody tr:hover{background:var(--surface-2)}
 .acomp-tbl thead th{background:var(--blue);color:#fff;border-bottom:none}
 .acomp-tbl thead th:first-child{border-top-left-radius:8px}
 .acomp-tbl thead th:last-child{border-top-right-radius:8px}
+/* Cabeçalho da tabela de "Meu Histórico" (colaborador) com um gradiente vivo — pedido do
+   administrador em 2026-12-19, "uma cor bem legal e agradável" no título das colunas. */
+.hist-tbl thead th{background:linear-gradient(120deg,var(--blue),var(--c4) 85%);color:#fff;border-bottom:none;letter-spacing:.6px}
+.hist-tbl thead th:first-child{border-top-left-radius:10px}
+.hist-tbl thead th:last-child{border-top-right-radius:10px}
 
 /* ============================ REGISTRO DE PONTO ============================
    Card hero escuro (gradiente índigo profundo) + cartão de trilha — mesmas
@@ -3017,10 +3022,22 @@ function colabHistory(){
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="3"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
         if(r.domingo)return `<tr style="background:linear-gradient(160deg,#1E1B4B,var(--blue) 78%)"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
-        return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td>
+        // Cor viva por linha (pedido do administrador em 2026-12-19, "deixar o histórico mais
+        // vivo"): uma faixinha colorida à esquerda de cada dia, pra bater o olho sem precisar ler
+        // cada coluna. Prioridade (o que mais chama atenção primeiro): hora extra (laranja) >
+        // janta (rosa) > dia completo sem nenhum dos dois (verde) > dia ainda incompleto (sem cor,
+        // neutro — ele ainda não terminou de bater o ponto, não é nem "bom" nem "ruim").
+        const accent = r.extraMin>0 ? 'var(--s-warn)' : r.janta ? 'var(--c5)' : (r.saida&&r.saida!=='—') ? 'var(--green)' : 'transparent';
+        // Feriado TRABALHADO (liberado pelo Admin, com ponto batido normalmente) — até aqui só o
+        // feriado SEM nenhum ponto ficava destacado (linha vermelha cheia, acima). Pedido do
+        // administrador em 2026-12-19: destacar esse caso também, com uma etiqueta "📌 feriado"
+        // ao lado da data, sem mexer na faixinha colorida de hora extra/janta (as duas informações
+        // continuam visíveis ao mesmo tempo).
+        const feriadoTrabalhado=feriadoDe(r.data);
+        return `<tr style="box-shadow:inset 4px 0 0 ${accent}"><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}${feriadoTrabalhado?` <span class="badge" style="background:#ffe1e8;color:#9d174d;font-size:10px;padding:2px 6px">📌 ${feriadoTrabalhado.nome}</span>`:''}</td>
         <td>${r.entrada}</td><td>${r.saida}</td>
         <td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
-        <td>${r.janta?'🍽️ Sim':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
+        <td>${r.janta?'<span style="color:var(--c5);font-weight:700">🍽️ Sim</span>':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
       }).join('')
     : `<tr><td colspan="5" style="color:var(--muted)">Nenhum registro de ponto no período ainda.</td></tr>`;
   return `${head('Meu Histórico','Seus pontos, horas extras e jantas por período. Use as setas pra ver períodos anteriores ou futuros.',
@@ -3035,7 +3052,7 @@ function colabHistory(){
         <button class="btn sm ghost" onclick="myHistShift(1)" title="Próximo período">›</button>
       </div>
     </div>
-    <div class="tbl-wrap"><table>
+    <div class="tbl-wrap"><table class="hist-tbl">
     <thead><tr><th>Data</th><th>Entrada</th><th>Saída</th><th>Hora extra</th><th>Janta</th></tr></thead>
     <tbody>${rows}</tbody></table></div></div>`;
 }

@@ -89,56 +89,6 @@ a{color:var(--blue);text-decoration:none}
 .login-ckt{position:absolute;inset:0;width:100%;height:100%;opacity:.35;pointer-events:none}
 .login-card{position:relative;z-index:1;width:100%;max-width:420px;background:var(--surface-1);border:1px solid var(--border);
   border-radius:24px;box-shadow:var(--shadow);padding:34px 30px;animation:pop .5s cubic-bezier(.2,.9,.3,1.2)}
-/* Tela de carregamento mostrada POR CIMA do formulário enquanto o sistema tenta logar
-   sozinho quem já tinha sessão salva (ver readSession()/restoreSession()) — sem isso, a
-   pessoa via o formulário vazio por um instante antes de "entrar sozinha", o que o
-   administrador relatou como confuso. Some assim que a entrada automática termina (com
-   sucesso, a própria tela de login inteira é escondida; sem sucesso, revela o formulário
-   normal pra login manual). Só aparece uma vez por carregamento de página — não é
-   recriada em loop, então não tem o problema de animação reiniciando que o card de
-   registrar ponto teve. */
-#loginSplash{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;
-  align-items:center;justify-content:center;gap:8px;border-radius:24px;
-  background:linear-gradient(160deg,#1E1B4B,var(--blue) 78%);color:#fff;
-  padding:30px 24px;box-sizing:border-box;
-  animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
-#loginSplash.show{display:flex}
-/* Cartão normal (mesmo retângulo arredondado de sempre), com uma bordinha decorativa de
-   carrinhos em miniatura repetindo ao longo das bordas de cima e de baixo — pedido do
-   administrador pra dar um toque temático sem mexer no formato do cartão em si. Ícone
-   simples (carroceria + 2 rodas) ladrilhado via background-image; ::before/::after do
-   próprio #loginSplash, não interfere no conteúdo central. */
-#loginSplash::before,#loginSplash::after{content:'';position:absolute;left:10px;right:10px;
-  height:18px;pointer-events:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 22'%3E%3Cpath fill='rgba(255,255,255,.4)' d='M3,16 L3,13 Q3,11 5,11 L9,11 L12,6 Q13,5 15,5 L25,5 Q27,5 28,6 L31,11 L35,11 Q37,11 37,13 L37,16 Z'/%3E%3Ccircle cx='10' cy='16' r='3' fill='rgba(255,255,255,.4)'/%3E%3Ccircle cx='30' cy='16' r='3' fill='rgba(255,255,255,.4)'/%3E%3C/svg%3E");
-  background-repeat:repeat-x;background-size:32px 18px}
-#loginSplash::before{top:6px}
-#loginSplash::after{bottom:6px}
-#loginSplash .ls-logo{font-family:'Arial Black','Arial Narrow',Arial,system-ui,sans-serif;
-  font-weight:900;font-style:italic;font-size:22px;letter-spacing:-1px}
-/* Relógio + data ao vivo, mesmo estilo do cartão de Registrar Ponto (.punch-clock/.punch-date)
-   — preenche a tela de carregamento com algo útil e familiar em vez de ficar vazia. */
-#loginSplash .ls-clock{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;
-  letter-spacing:-.5px;line-height:1}
-#loginSplash .ls-date{color:rgba(255,255,255,.78);font-size:10px;text-transform:uppercase;
-  font-weight:700;letter-spacing:.5px;margin-top:2px}
-#loginSplash .ls-divider{width:40px;height:1px;background:rgba(255,255,255,.22)}
-/* Carreta cegonha atravessando o cartão, de ponta a ponta, em loop (rodinhas girando) —
-   pedido do administrador no lugar de um spinner genérico. A duração de UMA volta
-   completa (até o caminhão sumir do outro lado) é o que define SPLASH_MIN_MS no JS: só
-   depois que o caminhão some é que a tela realmente entra no sistema, mesmo que o login
-   em si já tenha terminado antes (ver enterApp()). */
-#loginSplash .cegonha-box{width:130px;height:44px;overflow:hidden;position:relative}
-#loginSplash .cegonha-rig{position:absolute;top:0;left:0;width:160px;height:44px;
-  animation:lsCegonhaDrive 4.5s linear infinite}
-#loginSplash .cegonha-rig svg{width:160px;height:44px;display:block}
-#loginSplash .cegonha-rig .hull{fill:#fff}
-#loginSplash .cegonha-rig .car{fill:rgba(255,255,255,.55)}
-#loginSplash .cegonha-rig .hub{transform-box:fill-box;transform-origin:center;animation:lsCegonhaWheel .5s linear infinite}
-@keyframes lsCegonhaDrive{0%{transform:translateX(-160px)}100%{transform:translateX(130px)}}
-@keyframes lsCegonhaWheel{to{transform:rotate(360deg)}}
-#loginSplash .ls-txt{font-size:12px;font-weight:700;color:rgba(255,255,255,.75);letter-spacing:.4px;text-transform:uppercase}
-@keyframes lsDotPulse{0%,100%{opacity:.3;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--babyblue),var(--blue-600));
   display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;box-shadow:0 6px 16px rgba(79,70,229,.34),inset 0 1px 0 rgba(255,255,255,.3)}
@@ -672,47 +622,6 @@ body{ zoom: var(--ui-scale); }
     <rect width="900" height="600" fill="url(#loginCkt)"/>
   </svg>
   <div class="login-card">
-    <div id="loginSplash">
-      <div class="ls-logo">transauto</div>
-      <div class="ls-clock" id="splashClock">--:--:--</div>
-      <div class="ls-date" id="splashDate"></div>
-      <div class="ls-divider"></div>
-      <div class="cegonha-box">
-        <div class="cegonha-rig">
-          <svg viewBox="0 0 160 44">
-            <rect class="hull" x="6" y="27" width="118" height="3" rx="1"/>
-            <rect class="hull" x="18" y="9" width="92" height="3" rx="1"/>
-            <rect class="hull" x="24" y="9" width="2" height="18"/>
-            <rect class="hull" x="100" y="9" width="2" height="18"/>
-            <rect class="hull" x="6" y="27" width="2" height="8"/>
-            <rect class="hull" x="118" y="24" width="10" height="4"/>
-            <rect class="car" x="10" y="21" width="22" height="6" rx="2"/>
-            <rect class="car" x="16" y="17" width="11" height="5" rx="2"/>
-            <rect class="car" x="42" y="21" width="22" height="6" rx="2"/>
-            <rect class="car" x="48" y="17" width="11" height="5" rx="2"/>
-            <rect class="car" x="74" y="21" width="22" height="6" rx="2"/>
-            <rect class="car" x="80" y="17" width="11" height="5" rx="2"/>
-            <rect class="car" x="24" y="4" width="20" height="5" rx="2"/>
-            <rect class="car" x="29" y="1" width="10" height="4" rx="2"/>
-            <rect class="car" x="56" y="4" width="20" height="5" rx="2"/>
-            <rect class="car" x="61" y="1" width="10" height="4" rx="2"/>
-            <rect class="hull" x="128" y="12" width="26" height="18" rx="2"/>
-            <rect class="car" x="132" y="15" width="9" height="8" rx="1"/>
-            <circle class="hull" cx="14" cy="38" r="4.5"/>
-            <rect class="hub" x="13.2" y="34.5" width="1.6" height="3.5" fill="#1E1B4B"/>
-            <circle class="hull" cx="40" cy="38" r="4.5"/>
-            <rect class="hub" x="39.2" y="34.5" width="1.6" height="3.5" fill="#1E1B4B"/>
-            <circle class="hull" cx="70" cy="38" r="4.5"/>
-            <rect class="hub" x="69.2" y="34.5" width="1.6" height="3.5" fill="#1E1B4B"/>
-            <circle class="hull" cx="100" cy="38" r="4.5"/>
-            <rect class="hub" x="99.2" y="34.5" width="1.6" height="3.5" fill="#1E1B4B"/>
-            <circle class="hull" cx="138" cy="38" r="4.5"/>
-            <rect class="hub" x="137.2" y="34.5" width="1.6" height="3.5" fill="#1E1B4B"/>
-          </svg>
-        </div>
-      </div>
-      <div class="ls-txt">Entrando…</div>
-    </div>
     <div class="brand brand-logo" style="flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:16px">
       <svg class="tlogo" viewBox="0 0 470 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="transauto">
         <text x="20" y="94" font-family="'Arial Black','Arial Narrow',Arial,system-ui,sans-serif" font-weight="900" font-style="italic" font-size="90" letter-spacing="-5" fill="var(--logo-ink)" textLength="430" lengthAdjust="spacingAndGlyphs">transauto</text>
@@ -854,7 +763,7 @@ const state = {
   periodClosedAt:{},
   periodReopenedAt:{},
   fechamentos:[], // fechamentos de ponto feitos pelos colaboradores (o Admin vê aqui)
-  config:{liberarDomingo:false,liberarFeriado:false}, // liberações de registro definidas pelo Admin
+  config:{liberarDomingo:false,liberarFeriado:false,jantaCorte:'18:59'}, // liberações/ajustes definidos pelo Admin
   lastGeo:null,
   // Registra exclusões intencionais (registro de ponto excluído pelo admin, solicitação de ajuste
   // cancelada pelo colaborador) para que a mesclagem com a nuvem não "ressuscite" o item excluído
@@ -866,6 +775,9 @@ const state = {
 
 const SCHED = ['entrada','saida'];
 const SCHED_LABEL={entrada:'Entrada',saida:'Saída'};
+// Rótulos curtos de dia da semana (0=Domingo...6=Sábado) pro seletor de escala própria do
+// colaborador (ver openEmployeeForm/diaDeFolgaPara) — pedido do administrador em 2026-12-19.
+const DIA_CURTO=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 
 /* ==================================================================== */
@@ -1507,11 +1419,6 @@ function loadLocal(){
   try{const raw=localStorage.getItem('pontoapp_v2');if(raw){applyRemote(JSON.parse(raw));lastPushed=stableJSON(state);}}catch(e){}
 }
 function initPersistence(){
-  // Mostra a tela de carregamento o quanto antes (antes até do Firebase inicializar) se já
-  // existe uma sessão salva — evita que o formulário vazio apareça por um instante antes de
-  // "entrar sozinho" (ver #loginSplash). Sem sessão salva, nada muda: formulário normal direto.
-  try{if(readSession())showLoginSplash();}catch(e){}
-
   // Garante os feriados do ano atual/seguinte já em memória antes mesmo de qualquer dado da nuvem
   // chegar (ver garantirFeriadosAutomaticos) — cobre também o modo totalmente local (sem Firebase).
   try{garantirFeriadosAutomaticos();}catch(e){}
@@ -1616,8 +1523,9 @@ function parseHM(hm){const [h,m]=hm.split(':').map(Number);const d=new Date();d.
 function fmtMin(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),mm=m%60;return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;}
 // Valor do ticket (alimentação): já existe um ticket-base fixo de R$33,00 x 26 dias = R$858,00
 // pelo mês padrão de trabalho (isso o colaborador já recebe, não é calculado aqui). O que este
-// painel soma é só o EXTRA: R$33,00 por cada janta registrada no período (saída após 18:59) —
-// cada janta sempre soma mais R$33,00 ao total, iguala a base sempre que uma nova é batida.
+// painel soma é só o EXTRA: R$33,00 por cada janta registrada no período (saída após o horário de
+// corte configurado pelo Admin, ver jantaCorte()) — cada janta sempre soma mais R$33,00 ao total,
+// iguala a base sempre que uma nova é batida.
 const TICKET_DIA=33;
 const TICKET_DIAS_PADRAO=26;
 const TICKET_BASE=TICKET_DIAS_PADRAO*TICKET_DIA; // R$858,00
@@ -1642,9 +1550,12 @@ function almocoOverlapMin(iniMin,fimMin){
 function jornadaInfoFor(u){
   u=u||{};
   const dow=new Date().getDay();
-  const isSat=dow===6;   // sábado usa a jornada reduzida
-  const isDescanso=dow===0||!!feriadoDe(todayKey());   // domingo/feriado: tudo é hora extra
-  const j=(isSat&&u.jornadaSab)?u.jornadaSab:(u.jornada||'08:00–17:00');
+  const isSat=dow===6;   // sábado usa a jornada reduzida (só pra quem NÃO tem escala própria)
+  const escalaPropria=Array.isArray(u.diasTrabalho)&&u.diasTrabalho.length;
+  // Dia de folga (domingo por padrão, ou os dias fora da escala própria do colaborador — ver
+  // diaDeFolgaPara) ou feriado: tudo que for trabalhado conta como hora extra.
+  const isDescanso=diaDeFolgaPara(u,dow)||!!feriadoDe(todayKey());
+  const j=escalaPropria?(u.jornada||'08:00–17:00'):((isSat&&u.jornadaSab)?u.jornadaSab:(u.jornada||'08:00–17:00'));
   const [ini,fim]=j.split(/[–-]/).map(s=>s.trim());
   const t=empDayObj(u.nome);
   // Prevista líquida: desconta da janela cadastrada (ex.: 08:00–17:00) a 1h de almoço que
@@ -1672,7 +1583,7 @@ function updateJornadaLive(){
   const j=jornadaInfo();
   const t=myDayObj();
   el('jExtra').textContent=fmtMin(j.extraMin);
-  const jJanta=el('jJanta'); if(jJanta)jJanta.textContent=(t.saida&&t.saida.time>'18:59')?'Sim':'—';
+  const jJanta=el('jJanta'); if(jJanta)jJanta.textContent=(t.saida&&t.saida.time>jantaCorte())?'Sim':'—';
   const jExtraKpi=el('jExtraKpi'); if(jExtraKpi)jExtraKpi.textContent=fmtMin(j.extraMin);
   const jTrab=el('jTrab'); if(jTrab)jTrab.textContent=fmtMin(j.trabMin);
   const jTrabKpi=el('jTrabKpi'); if(jTrabKpi)jTrabKpi.textContent=fmtMin(j.trabMin);
@@ -1800,16 +1711,6 @@ const empMatricula=e=>(e.matricula||('FN-'+String(e.id).padStart(5,'0')));
 /* ===== Sessão: mantém o usuário logado ao atualizar a página/app ===== */
 let restoringSession=false;
 function readSession(){try{return JSON.parse(localStorage.getItem('pontoapp_session')||'null');}catch(e){return null;}}
-// Tela de carregamento sobre o formulário de login (ver comentário no CSS de #loginSplash) —
-// mostrada enquanto há uma sessão salva aguardando restoreSession() confirmar o login automático.
-let splashActive=false, splashShownAt=0;
-// Tempo mínimo de exibição = duração de UMA volta completa da carreta cegonha atravessando
-// o cartão (ver @keyframes lsCegonhaDrive no CSS, 4.5s) — pedido do administrador: só
-// depois que o caminhão "some" do outro lado é que a tela realmente entra no sistema,
-// mesmo que o login em si (restoreSession) já tenha terminado antes (ver enterApp()).
-const SPLASH_MIN_MS=4500;
-function showLoginSplash(){const el=document.getElementById('loginSplash');if(el){el.classList.add('show');splashActive=true;splashShownAt=Date.now();}}
-function hideLoginSplash(){const el=document.getElementById('loginSplash');if(el)el.classList.remove('show');splashActive=false;}
 function saveSession(){
   try{
     let s=null;
@@ -1833,13 +1734,10 @@ function restoreSession(){
     }
   }finally{restoringSession=false;}
   // Se depois de tentar a sessão salva ainda não logou (sessão inválida/expirada/funcionário
-  // removido), revela o formulário normal — a pessoa precisa entrar manualmente.
-  if(!state.role)hideLoginSplash();
+  // removido), não faz nada aqui — o formulário normal já fica visível por baixo (ver
+  // enterApp(), que é quem esconde o #login quando o login dá certo).
 }
 function enterApp(){
-  // Captura agora: por causa do tempo mínimo de exibição do splash (ver SPLASH_MIN_MS), a
-  // revelação pode ficar pra depois, e restoringSession já pode ter voltado a false quando
-  // isso acontecer (restoreSession() termina seu try/finally síncrono bem antes disso).
   const wasRestoring=restoringSession;
   state.page='dashboard';state.q='';state.empStatus='todos';
   document.getElementById('topAvatar').src=state.user.av;
@@ -1847,18 +1745,13 @@ function enterApp(){
   document.getElementById('topRole').textContent=state.user.role;
   renderNav();render();
   saveSession();
-  const reveal=()=>{
-    document.getElementById('login').style.display='none';
-    document.getElementById('app').style.display='block';
-    if(!wasRestoring)toast('Bem-vindo(a)!',state.user.nome,'info');
-  };
-  if(splashActive){
-    const wait=Math.max(0,SPLASH_MIN_MS-(Date.now()-splashShownAt));
-    splashActive=false;
-    setTimeout(reveal,wait);
-  }else{
-    reveal();
-  }
+  // Revela a tela principal assim que o login (manual ou automático) termina — sem nenhuma
+  // espera artificial (pedido do administrador em 2026-12-19: a tela de carregamento com a
+  // animação do caminhão foi removida de vez, e com ela a espera mínima de 4,5s que travava
+  // a abertura do app mesmo quando o login automático já tinha terminado antes disso).
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  if(!wasRestoring)toast('Bem-vindo(a)!',state.user.nome,'info');
 }
 function loginAdmin(){
   state.role='admin';
@@ -1869,7 +1762,7 @@ function loginAsEmployee(emp){
   state.role='colab';
   state.user={
     id:emp.id,nome:emp.nome,role:'Colaborador(a) • '+emp.setor,email:empLogin(emp),av:emp.av,
-    setor:emp.setor,funcao:emp.funcao,escala:emp.escala,jornada:emp.jornada,jornadaSab:emp.jornadaSab,banco:emp.banco,
+    setor:emp.setor,funcao:emp.funcao,escala:emp.escala,jornada:emp.jornada,jornadaSab:emp.jornadaSab,diasTrabalho:emp.diasTrabalho,banco:emp.banco,
     matricula:empMatricula(emp),admissao:emp.admissao||'—',status:emp.status
   };
   // Fecha o período anterior automaticamente assim que o colaborador entra (login ou reabertura
@@ -1964,12 +1857,6 @@ function tick(){
   document.getElementById('topDate').textContent=ds;
   const pc=document.getElementById('punchClock');
   if(pc)pc.textContent=t;
-  // Relógio + data da tela de carregamento do login (ver #loginSplash) — mesmo formato
-  // completo usado no cartão de Registrar Ponto (dia da semana e mês por extenso).
-  const sc=document.getElementById('splashClock');
-  if(sc)sc.textContent=t;
-  const sd=document.getElementById('splashDate');
-  if(sd)sd.textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
   updateJornadaLive();
   updateAdminProgressLive();
 }
@@ -2047,13 +1934,22 @@ function getGeo(){
       async pos=>{
         const {latitude,longitude,accuracy}=pos.coords;
         let addr='Endereço não disponível',cidade='—',estado='—';
+        // Busca do endereço legível (rua/cidade/estado) tem um prazo CURTO e próprio (2,5s),
+        // separado do timeout do GPS acima — é um serviço externo gratuito (Nominatim) que às
+        // vezes demora bem mais que isso, e sem um limite aqui o registro do ponto inteiro ficava
+        // preso esperando ele (pedido do administrador em 2026-12-19: bater o ponto estava lento).
+        // Estourando o prazo ou falhando (ex.: sem rede), o ponto é registrado normalmente, só sem
+        // o endereço bonito — as coordenadas (o que realmente importa pro registro) já estão ok.
         try{
-          const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=pt-BR`,{headers:{'Accept':'application/json'}});
+          const ctrl=new AbortController();
+          const to=setTimeout(()=>ctrl.abort(),2500);
+          const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=pt-BR`,{headers:{'Accept':'application/json'},signal:ctrl.signal});
+          clearTimeout(to);
           const j=await r.json(); const a=j.address||{};
           addr=j.display_name||addr;
           cidade=a.city||a.town||a.village||a.municipality||'—';
           estado=a.state||'—';
-        }catch(e){/* offline: mantém coords */}
+        }catch(e){/* offline ou demorou demais: mantém só as coordenadas */}
         resolve({latitude,longitude,accuracy:Math.round(accuracy),addr,cidade,estado});
       },
       err=>reject(err.code===1?'Permissão de localização negada. Não é possível registrar o ponto.':'Não foi possível obter sua localização.'),
@@ -2063,6 +1959,11 @@ function getGeo(){
 }
 
 /* ============================ REGISTRO DE PONTO ============================ */
+// Horário de corte da janta: Saída registrada DEPOIS desse horário conta como janta — editável
+// pelo Admin em "Abrir Ponto (Manual)" → "Horário de corte da janta" (ver salvarJantaCorte()).
+// Antes era fixo em '18:59' espalhado pelo código; agora todo mundo lê daqui (pedido do
+// administrador em 2026-12-19). '18:59' aqui é só o valor padrão pra quem nunca configurou.
+function jantaCorte(){return (state.config&&state.config.jantaCorte)||'18:59';}
 function nextPunch(){
   const t=myDayObj();
   return SCHED.find(s=>!t[s])||null;
@@ -2240,13 +2141,41 @@ function bannerPeriodoAberto(){
   if(previousPeriodOpen())autoFecharPeriodoAnterior();
   return '';
 }
+// Aviso de Entrada obrigatória: aparece assim que o colaborador abre o app (tela Início), se ele
+// ainda não bateu a Entrada hoje. Pedido do administrador em 2026-12-19: desde que o preenchimento
+// automático da Entrada foi retirado (ver autoPreencherPontosEsquecidos), ele quer que o
+// colaborador seja avisado claramente, em vez de só notar a falta depois no fechamento.
+// Não aparece em dia que nem é esperado que ele trabalhe (domingo/feriado bloqueado, período de
+// férias aprovado) — reusa a mesma checagem que já bloqueia o próprio registro de ponto
+// (registroBloqueado), pra não avisar à toa num dia de folga.
+function bannerEntradaObrigatoria(){
+  if(state.role!=='colab')return '';
+  const t=myDayObj();
+  if(t.entrada)return '';
+  const dow=new Date().getDay();
+  if(registroBloqueado(todayKey(),dow))return '';
+  return `<div class="card" style="margin-top:0;margin-bottom:16px;border:1px solid var(--s-crit);background:rgba(225,29,72,.08);display:flex;align-items:center;gap:12px">
+    <div style="font-size:26px">⚠️</div>
+    <div>
+      <b style="color:var(--s-crit)">Você ainda não registrou sua Entrada hoje</b>
+      <div class="sub" style="margin:2px 0 0">É obrigatório bater o ponto na Entrada assim que chegar — vá em <b>Registrar Ponto</b>.</div>
+    </div>
+  </div>`;
+}
 
-/* ===== Preenchimento automático de pontos esquecidos =====
-   Se o colaborador esquecer de bater Entrada e/ou Saída num dia normal de trabalho, o sistema
-   preenche sozinho no dia seguinte, usando o horário de jornada cadastrado dele (jornadaSab aos
-   sábados, se houver) — sem pedir nada a ninguém, e o registro fica idêntico a um ponto batido
-   manualmente (mesma estrutura de dados, sem nenhum campo ou marca que diferencie um do outro na
-   tela). Se algum dia o Admin precisar corrigir (ex.: o colaborador realmente faltou), o registro
+/* ===== Preenchimento automático de pontos esquecidos (só a Saída) =====
+   Se o colaborador esquecer de bater a Saída num dia normal de trabalho, o sistema preenche
+   sozinho no dia seguinte, usando o horário de jornada cadastrado dele (jornadaSab aos sábados,
+   se houver) — sem pedir nada a ninguém, e o registro fica idêntico a um ponto batido manualmente
+   (mesma estrutura de dados, sem nenhum campo ou marca que diferencie um do outro na tela).
+
+   A Entrada NUNCA é preenchida automaticamente (pedido do administrador em 2026-11-14): ele quer
+   que o colaborador seja obrigado a registrá-la de verdade (ver bannerEntradaObrigatoria()). Isso
+   vale mesmo quando o dia não tem NENHUM ponto batido — nesse caso a Saída ainda é preenchida
+   (decisão explícita do administrador), mas a Entrada fica em branco, e o TOTAL do dia aparece
+   como "—" (sem inventar hora trabalhada nem hora extra) em vez de usar só a Saída sozinha.
+
+   Se algum dia o Admin precisar corrigir (ex.: o colaborador realmente faltou), o registro
    pode ser editado/excluído normalmente, do mesmo jeito que qualquer outro.
 
    Roda uma vez por sessão, logo após o primeiro carregamento dos dados da nuvem (ver
@@ -2264,7 +2193,8 @@ function bannerPeriodoAberto(){
 // não pelo usuário da sessão atual.
 function diaBloqueadoParaAuto(empNome,dateKey,dow){
   const cfg=state.config||{};
-  if(dow===0 && !cfg.liberarDomingo) return true;
+  const emp=state.employees.find(e=>e.nome===empNome);
+  if(diaDeFolgaPara(emp,dow) && !(dow===0&&cfg.liberarDomingo)) return true;
   const h=feriadoDe(dateKey);
   if(h && !cfg.liberarFeriado && !h.liberado) return true;
   if(feriasDe(empNome,dateKey)) return true;
@@ -2320,58 +2250,47 @@ function autoPreencherPontosEsquecidos(){
         continue;
       }
       if(isPeriodClosed(emp.nome,periodBounds(d)))continue; // período já fechado — não mexe mais
-      // Jornada do dia: sábado usa jornadaSab (horário próprio de cada colaborador, cadastrado no
-      // perfil dele — ex.: um até 12h, outro até 11h), senão usa a jornada normal de segunda a sexta.
-      // Se for sábado e o colaborador NÃO tem jornadaSab cadastrada, o horário de sábado dele é
-      // desconhecido — não dá pra inventar (antes isso caía errado na jornada cheia de
-      // segunda-sexta, ex.: preencheu 08:00–17:00 num sábado de alguém que na real trabalha só
-      // até meio-dia). Nesse caso pulamos o preenchimento e, se um sábado anterior já tinha sido
-      // preenchido errado por essa mesma falta de cadastro, desfazemos.
+      // Jornada do dia: um colaborador com escala semanal própria cadastrada (emp.diasTrabalho —
+      // pedido do administrador em 2026-12-19) usa SEMPRE a mesma jornada (emp.jornada) em todos
+      // os dias que ele trabalha, sábado incluso — não existe "jornada de sábado" separada pra
+      // quem tem escala própria, só pro modelo antigo (seg.–sex. + sábado reduzido). Pra quem NÃO
+      // tem escala própria, continua exatamente como antes: sábado usa jornadaSab (horário próprio
+      // de cada colaborador, cadastrado no perfil dele — ex.: um até 12h, outro até 11h), senão
+      // usa a jornada normal de segunda a sexta. Se for sábado, o colaborador NÃO tem escala
+      // própria E também não tem jornadaSab cadastrada, o horário de sábado dele é desconhecido —
+      // não dá pra inventar (antes isso caía errado na jornada cheia de segunda-sexta, ex.:
+      // preencheu 08:00–17:00 num sábado de alguém que na real trabalha só até meio-dia). Nesse
+      // caso pulamos o preenchimento e, se um sábado anterior já tinha sido preenchido errado por
+      // essa mesma falta de cadastro, desfazemos.
       const isSat=dow===6;
-      if(isSat&&!emp.jornadaSab){
+      const escalaPropria=Array.isArray(emp.diasTrabalho)&&emp.diasTrabalho.length;
+      if(!escalaPropria&&isSat&&!emp.jornadaSab){
         const desfezEntrada=removerAutoIndevido(emp,key,'Entrada');
         const desfezSaida=removerAutoIndevido(emp,key,'Saída');
         if(desfezEntrada||desfezSaida)mudou=true;
         continue;
       }
-      const j=(isSat&&emp.jornadaSab)?emp.jornadaSab:(emp.jornada||'08:00–17:00');
+      const j=escalaPropria?(emp.jornada||'08:00–17:00'):((isSat&&emp.jornadaSab)?emp.jornadaSab:(emp.jornada||'08:00–17:00'));
       const partes=j.split(/[–-]/).map(s=>s.trim());
       const ini=partes[0]||'08:00',fim=partes[1]||'17:00';
       const doDia=meusRegistros.filter(r=>r.data===key);
-      const entradaAtual=doDia.find(r=>r.tipo==='Entrada');
       const saidaAtual=doDia.find(r=>r.tipo==='Saída');
       const agora=new Date().toISOString();
-      const idEntrada='auto:'+emp.id+':'+key+':Entrada';
       const idSaida='auto:'+emp.id+':'+key+':Saída';
-      if(!entradaAtual){
-        const novo={id:idEntrada,emp:emp.nome,data:key,tipo:'Entrada',hora:ini,at:agora};
-        state.registros.push(novo);meusRegistros.push(novo);
-        sendRegistroToSupabase(novo);
-        mudou=true;
-      }else if(entradaAtual.id===idEntrada&&!entradaAtual.ajustado&&!entradaAtual.manual&&entradaAtual.hora!==ini){
-        // Ponto que o PRÓPRIO sistema preencheu antes (mesmo id determinístico) — se a jornada de
-        // sábado do colaborador foi corrigida no cadastro depois disso (ex.: o Admin ajustou de
-        // 12h pra 11h), o valor antigo preenchido automaticamente ficava errado pra sempre, porque
-        // a checagem só olhava "já existe algum registro?" e nunca revisitava. Como o id só existe
-        // pra registros gerados por aqui, é seguro atualizar o horário pra acompanhar o cadastro atual —
-        // MAS só enquanto ninguém mexeu nele depois. aplicarAjusteNoRegistro() e inserirPontoManual()
-        // reaproveitam o mesmo registro (e o mesmo id "auto:") quando corrigem um ponto que tinha sido
-        // preenchido automaticamente, em vez de trocar de id — então "id auto:" sozinho não bastava
-        // pra saber se é seguro sobrescrever. Sem o "!ajustado&&!manual" aqui, uma correção aprovada
-        // pelo Admin (ou um lançamento manual) era apagada e voltava pro horário padrão da jornada na
-        // próxima sincronização, mesmo continuando marcada como "ajustado" na tela — bug real
-        // encontrado em produção (ponto do Vinicius e de outros colaboradores).
-        entradaAtual.hora=ini;entradaAtual.at=agora;
-        sendRegistroToSupabase(entradaAtual);
-        mudou=true;
-      }
       if(!saidaAtual){
         const novo={id:idSaida,emp:emp.nome,data:key,tipo:'Saída',hora:fim,at:agora};
         state.registros.push(novo);meusRegistros.push(novo);
         sendRegistroToSupabase(novo);
         mudou=true;
       }else if(saidaAtual.id===idSaida&&!saidaAtual.ajustado&&!saidaAtual.manual&&saidaAtual.hora!==fim){
-        // Mesma proteção do bloco de Entrada acima — ver comentário lá.
+        // Ponto que o PRÓPRIO sistema preencheu antes (mesmo id determinístico) — se a jornada do
+        // colaborador foi corrigida no cadastro depois disso, o valor antigo preenchido
+        // automaticamente ficava errado pra sempre, porque a checagem só olhava "já existe algum
+        // registro?" e nunca revisitava. Como o id só existe pra registros gerados por aqui, é
+        // seguro atualizar o horário pra acompanhar o cadastro atual — MAS só enquanto ninguém
+        // mexeu nele depois (!ajustado&&!manual): aplicarAjusteNoRegistro() e inserirPontoManual()
+        // reaproveitam o mesmo id "auto:" quando corrigem um ponto que tinha sido preenchido
+        // automaticamente, em vez de trocar de id.
         saidaAtual.hora=fim;saidaAtual.at=agora;
         sendRegistroToSupabase(saidaAtual);
         mudou=true;
@@ -2500,9 +2419,23 @@ function proximoFeriado(){
 }
 // Verifica se o registro do colaborador está bloqueado nesta data (domingo/feriado),
 // respeitando as liberações definidas pelo administrador. Retorna {motivo,msg} ou null.
+// Retorna true se `dow` (0=Domingo...6=Sábado) é dia de FOLGA pra esse colaborador. Sem escala
+// semanal própria cadastrada (emp.diasTrabalho — ver openEmployeeForm/saveEmployee), só Domingo é
+// folga, igual sempre foi. Quando o Admin cadastra uma escala própria (pedido do administrador em
+// 2026-12-19, ex.: "Paulo trabalha de Terça a Sábado"), ela passa a mandar por completo: qualquer
+// dia da semana QUE NÃO ESTEJA na lista vira folga dele, mesmo não sendo domingo (nesse exemplo,
+// Domingo E Segunda viram folga do Paulo).
+function diaDeFolgaPara(emp,dow){
+  if(emp&&Array.isArray(emp.diasTrabalho)&&emp.diasTrabalho.length)return !emp.diasTrabalho.includes(dow);
+  return dow===0;
+}
 function registroBloqueado(dateKey,dow){
   const cfg=state.config||{};
-  if(dow===0 && !cfg.liberarDomingo) return {motivo:'domingo',msg:'Registro aos domingos requer liberação do administrador.'};
+  const emp=state.user&&state.employees.find(e=>e.nome===state.user.nome);
+  if(diaDeFolgaPara(emp,dow) && !(dow===0&&cfg.liberarDomingo)){
+    const custom=emp&&Array.isArray(emp.diasTrabalho)&&emp.diasTrabalho.length;
+    return {motivo:'folga',msg: custom?'Hoje é seu dia de folga, conforme a escala cadastrada — o registro de ponto fica bloqueado. Fale com o administrador se isso estiver errado.':'Registro aos domingos requer liberação do administrador.'};
+  }
   const h=feriadoDe(dateKey);
   if(h && !cfg.liberarFeriado && !h.liberado) return {motivo:'feriado',msg:`Registro em feriado (${h.nome}) requer liberação do administrador.`};
   // Férias aprovadas bloqueiam o registro de ponto no período — pedido do administrador: uma vez
@@ -2537,8 +2470,8 @@ async function registrarPonto(btn,force){
     const ip='201.9.88.'+(1+Math.floor(Math.random()*250));
     day[next]={time,geo,info,ip,at:now.toISOString()};
     state.lastGeo={...geo,...info,time,tipo:SCHED_LABEL[next]};
-    // Janta: fechamento (Saída) registrado após as 18:59
-    const janta = (next==='saida' && time > '18:59');
+    // Janta: fechamento (Saída) registrado após o horário de corte configurado (ver jantaCorte())
+    const janta = (next==='saida' && time > jantaCorte());
     const novoRegistro={id:newId(),emp:state.user.nome,data:todayKey(),tipo:SCHED_LABEL[next],hora:time,
       lat:geo.latitude,lon:geo.longitude,addr:geo.addr,cidade:geo.cidade,estado:geo.estado,prec:geo.accuracy,ip,janta,
       disp:`${info.dev} • ${info.os} • ${info.br}`,at:now.toISOString()};
@@ -2551,8 +2484,8 @@ async function registrarPonto(btn,force){
       alvo:`${time} • ${geo.latitude.toFixed(4)},${geo.longitude.toFixed(4)}`,ip:'201.9.88.3',
       hora:now.toISOString().slice(0,16).replace('T',' ')});
     if(janta){
-      pushNotif({for:'admin',ic:'🍽️',c:'var(--c3)',t:'Janta registrada',s:`${state.user.nome} • saída ${time} (após 18:59)`});
-      state.logs.unshift({quem:state.user.nome,acao:'Janta registrada (fechamento após 18:59)',alvo:`Saída ${time} • ${fmtd(todayKey())}`,ip:'201.9.88.3',hora:now.toISOString().slice(0,16).replace('T',' ')});
+      pushNotif({for:'admin',ic:'🍽️',c:'var(--c3)',t:'Janta registrada',s:`${state.user.nome} • saída ${time} (após ${jantaCorte()})`});
+      state.logs.unshift({quem:state.user.nome,acao:`Janta registrada (fechamento após ${jantaCorte()})`,alvo:`Saída ${time} • ${fmtd(todayKey())}`,ip:'201.9.88.3',hora:now.toISOString().slice(0,16).replace('T',' ')});
     }
     // A última batida programada do dia (Saída) encerra a jornada — merece uma celebração um
     // pouco diferente da de cada batida normal, sem inventar nenhum dado novo.
@@ -2781,7 +2714,7 @@ function colabDashboard(){
   const t=myDayObj();
   const j=jornadaInfo();
   const primeiro=state.user.nome.split(' ')[0];
-  const jantou=!!(t.saida&&t.saida.time>'18:59');
+  const jantou=!!(t.saida&&t.saida.time>jantaCorte());
   const b=currentPeriod();
   const inPeriod=x=>{const dt=new Date(x+'T00:00:00');return dt>=b.start&&dt<=b.end;};
   const per=collectPonto(state.user.nome,inPeriod);
@@ -2789,6 +2722,7 @@ function colabDashboard(){
   const feriado=proximoFeriado();
   return `${head('Início','Olá, '+primeiro+' 👋 Acompanhe suas horas extras e jantas.')}
   ${bannerPeriodoAberto()}
+  ${bannerEntradaObrigatoria()}
   ${jornadaCard()}
   ${feriado?`<div class="card" style="margin-top:16px"><h3>📌 Próximo feriado</h3>
     <div class="mini-list">
@@ -2798,7 +2732,7 @@ function colabDashboard(){
     </div></div>`:''}
   <div class="grid g-4" style="margin-top:16px">
     ${kpi('➕','var(--c3)','Hora extra hoje',`<span id="jExtraKpi">${fmtMin(j.extraMin)}</span>`,j.extraMin>0?'Acima da jornada':'Nenhuma')}
-    ${kpi('🍽️','var(--c5)','Janta hoje',jantou?'Sim':'—',jantou?'Saída após 18:59':'Sem janta hoje')}
+    ${kpi('🍽️','var(--c5)','Janta hoje',jantou?'Sim':'—',jantou?`Saída após ${jantaCorte()}`:'Sem janta hoje')}
     ${kpi('⚡','var(--blue)','Extra no período',per.extraTotal,'Total acumulado')}
     ${kpi('🍽️','var(--green)','Jantas no período',per.jantas,'No período atual')}
   </div>
@@ -2817,7 +2751,8 @@ function colabDashboard(){
 }
 // Card do "Ticket do período" no painel inicial do colaborador: parte de uma base fixa de
 // R$858,00 (26 dias × R$33,00, o ticket padrão que o colaborador já recebe) e vai SOMANDO
-// R$33,00 a mais para cada janta registrada no período (saída após 18:59) — cada nova janta
+// R$33,00 a mais para cada janta registrada no período (saída após o horário de corte
+// configurado pelo Admin, ver jantaCorte()) — cada nova janta
 // sempre soma mais R$33,00 em cima do total, nunca substitui.
 function ticketCard(per){
   const tk=ticketInfo(per);
@@ -2842,7 +2777,7 @@ function jBarState(j){
 function jornadaCard(){
   const j=jornadaInfo();
   const t=myDayObj();
-  const jantou=!!(t.saida&&t.saida.time>'18:59');
+  const jantou=!!(t.saida&&t.saida.time>jantaCorte());
   const barSt=jBarState(j);
   return `<div class="card jornada-hero">
     <div class="next-badge" id="jStatus" style="margin:0 0 16px"><span class="pill"></span> Jornada em andamento</div>
@@ -2862,7 +2797,7 @@ function jornadaCard(){
         <div class="k">🍽️ Janta hoje</div><div class="t" id="jJanta" style="font-size:30px">${jantou?'Sim':'—'}</div></div>
     </div>
     <div class="jornada-foot" style="font-size:12.5px;margin-top:12px">
-      A hora extra é gerada automaticamente quando você ultrapassa o fim da jornada (${j.fim}). A janta é registrada quando a saída é após 18:59.</div>
+      A hora extra é gerada automaticamente quando você ultrapassa o fim da jornada (${j.fim}). A janta é registrada quando a saída é após ${jantaCorte()}.</div>
   </div>`;
 }
 
@@ -3069,7 +3004,9 @@ function colabHistory(){
       todasLinhas.push(porData[dk]);
     }else{
       const feriado=feriadoDe(dk);
-      if(cur.getDay()===0)todasLinhas.push({data:dk,domingo:true});
+      // diaDeFolgaPara: pra quem tem escala própria (ex.: Terça a Sábado), o dia de folga nem
+      // sempre é domingo — ver diaDeFolgaPara(). folgaLabel troca o texto exibido de acordo.
+      if(diaDeFolgaPara(state.user,cur.getDay()))todasLinhas.push({data:dk,domingo:true,folgaLabel:cur.getDay()===0?'Domingo':'Folga'});
       else if(feriado)todasLinhas.push({data:dk,feriado:feriado.nome});
     }
     cur.setDate(cur.getDate()+1);
@@ -3078,7 +3015,7 @@ function colabHistory(){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="3"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="3"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        if(r.domingo)return `<tr style="background:linear-gradient(160deg,#1E1B4B,var(--blue) 78%)"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-style:italic;color:#fff">Domingo</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr style="background:linear-gradient(160deg,#1E1B4B,var(--blue) 78%)"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td>
         <td>${r.entrada}</td><td>${r.saida}</td>
@@ -3263,7 +3200,7 @@ function collectPonto(empName,keep){
     const fim=new Date(v.fim+'T12:00:00');
     while(cur<=fim){
       const dk=cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0')+'-'+String(cur.getDate()).padStart(2,'0');
-      const ehDescanso=cur.getDay()===0||!!feriadoDe(dk);
+      const ehDescanso=diaDeFolgaPara(empObj,cur.getDay())||!!feriadoDe(dk);
       if(dk<=tkMax&&keep(dk)&&!days[dk]&&!ehDescanso)ensure(dk).ferias=true;
       cur.setDate(cur.getDate()+1);
     }
@@ -3278,7 +3215,7 @@ function collectPonto(empName,keep){
     const fim=new Date(a.fim+'T12:00:00');
     while(cur<=fim){
       const dk=cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0')+'-'+String(cur.getDate()).padStart(2,'0');
-      const ehDescanso=cur.getDay()===0||!!feriadoDe(dk);
+      const ehDescanso=diaDeFolgaPara(empObj,cur.getDay())||!!feriadoDe(dk);
       if(dk<=tkMax&&keep(dk)&&!days[dk]&&!ehDescanso)ensure(dk).afastado=true;
       cur.setDate(cur.getDate()+1);
     }
@@ -3295,16 +3232,17 @@ function collectPonto(empName,keep){
       rows.push({data:d,entrada:'—',saida:'—',total:'Afastado',extraMin:0,extra:'—',janta:false,ajustado:false,afastado:true});
       return;
     }
-    const jantou=!!(day.saida&&day.saida>'18:59'); if(jantou)jantas++;
+    const jantou=!!(day.saida&&day.saida>jantaCorte()); if(jantou)jantas++;
     let total='—', extraMin=0;
     if(day.entrada&&day.saida){
       const iniMin=hmToMin(day.entrada),fimMin=hmToMin(day.saida);
       const worked=Math.max(0,fimMin-iniMin-almocoOverlapMin(iniMin,fimMin)); // desconta 1h de almoço (12:00–13:00)
       total=fmtMin(worked);
       const dow=new Date(d+'T12:00:00').getDay();
-      let prevista=previstaWeekday;                 // seg. a sex.
-      if(dow===6)prevista=previstaSab;              // sábado: jornada reduzida
-      if(dow===0)prevista=0;                        // domingo: descanso -> tudo é hora extra
+      const escalaPropria=Array.isArray(empObj&&empObj.diasTrabalho)&&empObj.diasTrabalho.length;
+      let prevista=previstaWeekday;                 // seg. a sex. (ou todo dia da escala própria)
+      if(!escalaPropria&&dow===6)prevista=previstaSab; // sábado: jornada reduzida (só sem escala própria)
+      if(diaDeFolgaPara(empObj,dow))prevista=0;      // dia de folga (domingo, ou fora da escala própria): descanso -> tudo é hora extra
       // feriado: só conta tudo como hora extra se o feriado NÃO foi liberado. Um feriado marcado
       // liberado:true (ver holidays/diaBloqueadoParaAuto) foi aberto pelo admin pra funcionar como
       // dia normal — Douglas Pereira trabalhou o feriado de 7/9 (liberado) na jornada normal
@@ -3350,7 +3288,7 @@ function colabAcompanhar(){
       todasLinhas.push(porData[dk]);
     }else{
       const feriado=feriadoDe(dk);
-      if(cur.getDay()===0)todasLinhas.push({data:dk,domingo:true});
+      if(diaDeFolgaPara(state.user,cur.getDay()))todasLinhas.push({data:dk,domingo:true,folgaLabel:cur.getDay()===0?'Domingo':'Folga'});
       else if(feriado)todasLinhas.push({data:dk,feriado:feriado.nome});
     }
     cur.setDate(cur.getDate()+1);
@@ -3359,7 +3297,7 @@ function colabAcompanhar(){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">Domingo</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td><td>${r.entrada}</td><td>${r.saida}</td><td>${r.total}</td><td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td><td>${r.janta?'🍽️ Sim':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
       }).join('')
@@ -3426,7 +3364,7 @@ function verPontosAnterioresDetalhe(k){
       todasLinhas.push(porData[dk]);
     }else{
       const feriado=feriadoDe(dk);
-      if(cur.getDay()===0)todasLinhas.push({data:dk,domingo:true});
+      if(diaDeFolgaPara(state.user,cur.getDay()))todasLinhas.push({data:dk,domingo:true,folgaLabel:cur.getDay()===0?'Domingo':'Folga'});
       else if(feriado)todasLinhas.push({data:dk,feriado:feriado.nome});
     }
     cur.setDate(cur.getDate()+1);
@@ -3435,7 +3373,7 @@ function verPontosAnterioresDetalhe(k){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">Domingo</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td><td>${r.entrada}</td><td>${r.saida}</td><td>${r.total}</td><td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td><td>${r.janta?'🍽️ Sim':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
       }).join('')
@@ -3597,8 +3535,8 @@ function colabProfile(){
       <div class="grid g-2" style="gap:12px">
         ${infoRow('Matrícula',u.matricula||'—')}${infoRow('E-mail / Login',u.email)}
         ${infoRow('Setor',u.setor)}${infoRow('Função',u.funcao)}
-        ${infoRow('Escala',u.escala)}${infoRow('Jornada (seg–sex)',u.jornada)}
-        ${infoRow('Jornada (sábado)',u.jornadaSab||'08:00–12:00')}${infoRow('Admissão',u.admissao||'—')}
+        ${infoRow('Escala',u.escala)}${infoRow('Jornada',u.jornada)}
+        ${(Array.isArray(u.diasTrabalho)&&u.diasTrabalho.length)?infoRow('Dias de trabalho',u.diasTrabalho.slice().sort().map(n=>DIA_CURTO[n]).join(', ')):infoRow('Jornada (sábado)',u.jornadaSab||'08:00–12:00')}${infoRow('Admissão',u.admissao||'—')}
         ${infoRow('Banco de horas',u.banco||'+00:00')}
       </div>
       <div class="divider"></div>
@@ -3921,6 +3859,13 @@ function openEmployeeForm(id){
         <div style="font-size:12px;color:var(--muted);padding-top:11px;line-height:1.5">No sábado, a hora extra é calculada em cima deste horário reduzido.</div>
       </div>
     </div>
+    <div class="field">
+      <label>Escala semanal própria <small style="color:var(--muted);font-weight:400">(opcional)</small></label>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5">Marque só os dias que ESTE colaborador trabalha (ex.: Terça a Sábado). A jornada acima vale pra todos os dias marcados, inclusive sábado — a jornada de sábado reduzida deixa de se aplicar a ele. Deixe tudo desmarcado pra manter o padrão (segunda a sexta + sábado reduzido, domingo de folga).</div>
+      <div class="chips" id="fDiasTrabalho">
+        ${[0,1,2,3,4,5,6].map(n=>`<button type="button" class="chip ${(e&&Array.isArray(e.diasTrabalho)&&e.diasTrabalho.includes(n))?'active':''}" data-dia="${n}" onclick="this.classList.toggle('active')">${DIA_CURTO[n]}</button>`).join('')}
+      </div>
+    </div>
     <div class="row2">
       <div class="field"><label>Status</label><select class="input" id="fStatus">
         ${['ativo','ferias','atestado','inativo'].map(o=>`<option ${e&&e.status===o?'selected':''}>${o}</option>`).join('')}</select></div>
@@ -3936,7 +3881,10 @@ function saveEmployee(id){
   const jornadaSab=(get('fJorSabIni')||'08:00')+'–'+(get('fJorSabFim')||'12:00');
   let setor=get('fSetor'); if(setor==='__outro__')setor=get('fSetorOutro');
   let funcao=get('fFuncao'); if(funcao==='__outro__')funcao=get('fFuncaoOutro');
-  const data={nome:get('fNome'),email:get('fEmail'),setor,funcao,escala:get('fEscala'),jornada,jornadaSab,status:get('fStatus')};
+  // Escala semanal própria (ver openEmployeeForm): lê os dias marcados nos chips. Vazio = sem
+  // escala própria, mantém o comportamento padrão (seg.-sex. + sábado reduzido, domingo de folga).
+  const diasTrabalho=Array.from(document.querySelectorAll('#fDiasTrabalho .chip.active')).map(b=>Number(b.dataset.dia));
+  const data={nome:get('fNome'),email:get('fEmail'),setor,funcao,escala:get('fEscala'),jornada,jornadaSab,diasTrabalho,status:get('fStatus')};
   const senha=get('fSenha')||'123456';
   if(!data.nome){toast('Erro','Informe o nome.','err');return;}
   if(!data.email){toast('Erro','Informe o e-mail / login do usuário.','err');return;}
@@ -3977,7 +3925,7 @@ function afterCreateUser(emp){
       ${infoLine('📧','Login (e-mail)',emp.login)}
       ${infoLine('🔑','Senha',emp.senha)}
       ${infoLine('🕒','Jornada (seg–sex)',emp.jornada)}
-      ${infoLine('📅','Jornada (sábado)',emp.jornadaSab||'08:00–12:00')}
+      ${(Array.isArray(emp.diasTrabalho)&&emp.diasTrabalho.length)?infoLine('📅','Dias de trabalho',emp.diasTrabalho.slice().sort().map(n=>DIA_CURTO[n]).join(', ')):infoLine('📅','Jornada (sábado)',emp.jornadaSab||'08:00–12:00')}
     </div></div>
   </div>
   <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Fechar</button>
@@ -3992,7 +3940,7 @@ function abrirUsuario(id){
     ${infoLine('🆔','Matrícula',empMatricula(e))}
     ${infoLine('🏢','Setor / Função',e.setor+' • '+e.funcao)}
     ${infoLine('🕒','Jornada / Escala',e.jornada+' • '+e.escala)}
-    ${infoLine('📅','Jornada sábado',e.jornadaSab||'08:00–12:00')}
+    ${(Array.isArray(e.diasTrabalho)&&e.diasTrabalho.length)?infoLine('📅','Dias de trabalho',e.diasTrabalho.slice().sort().map(n=>DIA_CURTO[n]).join(', ')):infoLine('📅','Jornada sábado',e.jornadaSab||'08:00–12:00')}
     ${infoLine('⚡','Status',e.status)}
   </div></div></div>
   <div class="modal-foot">
@@ -4054,11 +4002,28 @@ function adminManualPunch(){
       </div>
     </div>
     <div class="card">
+      <h3 style="margin-top:0">🍽️ Horário de corte da janta</h3>
+      <div class="sub">Uma Saída registrada DEPOIS desse horário conta como janta (pedido do administrador em 2026-12-19: antes era fixo em 18:59, agora você escolhe).</div>
+      <div class="row2" style="align-items:flex-end">
+        <div class="field" style="margin-top:0"><label>Considerar janta após</label><input class="input" type="time" id="jantaCorteInput" value="${cfg.jantaCorte||'18:59'}"></div>
+        <button class="btn primary" style="margin-bottom:2px" onclick="salvarJantaCorte()">Salvar</button>
+      </div>
+    </div>
+    <div class="card">
       <h3 style="margin-top:0">🕘 Últimos lançamentos manuais</h3>
       <div class="tbl-wrap"><table><thead><tr><th>Colaborador</th><th>Data</th><th>Tipo</th><th>Horário</th></tr></thead>
       <tbody>${manRows}</tbody></table></div>
     </div>
   </div>`;
+}
+function salvarJantaCorte(){
+  const v=document.getElementById('jantaCorteInput').value;
+  if(!v){toast('Erro','Escolha um horário válido.','err');return;}
+  state.config=state.config||{liberarDomingo:false,liberarFeriado:false};
+  state.config.jantaCorte=v;
+  state.logs.unshift({quem:'Admin',acao:'Alterou horário de corte da janta',alvo:v,ip:'187.12.44.9',hora:new Date().toISOString().slice(0,16).replace('T',' ')});
+  saveNow();render();
+  toast('Horário salvo',`Saída depois de ${v} agora conta como janta.`,'info');
 }
 function toggleLiberacao(tipo){
   state.config=state.config||{liberarDomingo:false,liberarFeriado:false};
@@ -4071,7 +4036,7 @@ function toggleLiberacao(tipo){
 }
 // Insere um registro manual (uma batida) e reflete no painel do colaborador
 function inserirPontoManual(emp,data,tipo,hora,obs){
-  const janta=(tipo==='Saída'&&hora>'18:59');
+  const janta=(tipo==='Saída'&&hora>jantaCorte());
   const nowIso=new Date().toISOString();
   // Se já existe um registro desse tipo nesse dia, CORRIGE em vez de criar outro — lançar manual de
   // novo pro mesmo dia/tipo antes gerava registros duplicados e conflitantes. E se já existir mais
@@ -4228,7 +4193,7 @@ function adminRegAcompanhar(){
       todasLinhas.push(porData[dk]);
     }else{
       const feriado=feriadoDe(dk);
-      if(cur.getDay()===0)todasLinhas.push({data:dk,domingo:true});
+      if(diaDeFolgaPara(emp,cur.getDay()))todasLinhas.push({data:dk,domingo:true,folgaLabel:cur.getDay()===0?'Domingo':'Folga'});
       else if(feriado)todasLinhas.push({data:dk,feriado:feriado.nome});
     }
     cur.setDate(cur.getDate()+1);
@@ -4237,7 +4202,7 @@ function adminRegAcompanhar(){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">Domingo</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td><td>${r.entrada}</td><td>${r.saida}</td><td>${r.total}</td><td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td><td>${r.janta?'🍽️ Sim':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
       }).join('')
@@ -4717,7 +4682,7 @@ function espelhoSection(x,bounds){
       todasLinhas.push(porData[dk]);
     }else{
       const feriado=feriadoDe(dk);
-      if(cur.getDay()===0)todasLinhas.push({data:dk,domingo:true});
+      if(diaDeFolgaPara(emp,cur.getDay()))todasLinhas.push({data:dk,domingo:true,folgaLabel:cur.getDay()===0?'Domingo':'Folga'});
       else if(feriado)todasLinhas.push({data:dk,feriado:feriado.nome});
     }
     cur.setDate(cur.getDate()+1);
@@ -4731,7 +4696,7 @@ function espelhoSection(x,bounds){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr class="feriasrow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3"></td><td class="tc">🏖️ Férias</td></tr>`;
         if(r.afastado)return `<tr class="afastadorow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3"></td><td class="tc">🚷 Afastado</td></tr>`;
-        if(r.domingo)return `<tr class="offrow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3">Domingo</td><td class="tc">—</td></tr>`;
+        if(r.domingo)return `<tr class="offrow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3">${r.folgaLabel}</td><td class="tc">—</td></tr>`;
         if(r.feriado)return `<tr class="offrow feriadorow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3">Folga — Feriado: ${r.feriado}</td><td class="tc">—</td></tr>`;
         return `<tr><td>${fmtdCurto(r.data)}${r.ajustado?' <span class="adjmark">*</span>':''}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc">${r.entrada}</td><td class="tc">${r.saida}</td><td class="tc${r.extraMin>0?' hasextra':''}">${r.extraMin>0?'+'+r.extra:'—'}</td><td class="tc">${r.janta?'Sim':'—'}</td></tr>`;
       }).join('')

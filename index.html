@@ -3031,18 +3031,22 @@ function colabHistory(){
         // Feriado TRABALHADO (liberado pelo Admin, com ponto batido normalmente) — até aqui só o
         // feriado SEM nenhum ponto ficava destacado (linha vermelha cheia, acima). Pedido do
         // administrador em 2026-12-19: destacar esse caso também, com uma etiqueta "📌 feriado".
-        // Ajuste em 2026-12-20: o administrador achou a etiqueta grande demais ao lado da data —
-        // reduzida, e movida para uma linha própria embaixo do dia inteiro. Primeira tentativa
-        // (etiqueta pequena dentro da própria célula da data) ainda cortava/quebrava nomes de
-        // feriado compridos, já que a célula da data é estreita; o administrador pediu que o nome
-        // apareça "por inteiro" — por isso virou uma segunda <tr>, com colspan nas 5 colunas, só
-        // pra isso, com a largura cheia da tabela.
+        // Várias idas e vindas em 2026-12-20: (1) a etiqueta ao lado da data era grande demais —
+        // virou uma segunda linha com colspan de largura total (nome completo, sem quebrar); (2) o
+        // administrador achou essa faixa rosa "separada demais" da linha do dia; (3) tentativa de
+        // colocar de volta dentro da própria célula da data, numa linha só sem quebrar — só que
+        // isso alarga a coluna da data e empurra as colunas de Hora Extra/Janta pra fora da tela no
+        // celular, o que o administrador também não quis ("não quero que as informações fiquem
+        // afastadas assim"). Versão final: mantém a segunda linha com colspan 5 (não mexe na
+        // largura das colunas, nome do feriado sempre numa linha só), mas sem o preenchimento rosa
+        // e com bem menos espaço entre ela e a linha do dia, pra ficar visualmente grudada/colada
+        // em vez de parecer uma faixa separada.
         const feriadoTrabalhado=feriadoDe(r.data);
         return `<tr style="box-shadow:inset 4px 0 0 ${accent}"><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td>
         <td>${r.entrada}</td><td>${r.saida}</td>
         <td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
         <td>${r.janta?'<span style="color:var(--c5);font-weight:700">🍽️ Sim</span>':'<span style="color:var(--muted)">—</span>'}</td></tr>
-        ${feriadoTrabalhado?`<tr><td colspan="5" style="padding:3px 14px 8px;background:#fff1f5;color:#9d174d;font-size:11px;font-weight:600;border-top:none">📌 ${feriadoTrabalhado.nome}</td></tr>`:''}`;
+        ${feriadoTrabalhado?`<tr style="box-shadow:inset 4px 0 0 ${accent}"><td colspan="5" style="padding:0 14px 6px;color:#9d174d;font-size:11px;font-weight:600;border-top:none">📌 ${feriadoTrabalhado.nome}</td></tr>`:''}`;
       }).join('')
     : `<tr><td colspan="5" style="color:var(--muted)">Nenhum registro de ponto no período ainda.</td></tr>`;
   return `${head('Meu Histórico','Seus pontos, horas extras e jantas por período. Use as setas pra ver períodos anteriores ou futuros.',

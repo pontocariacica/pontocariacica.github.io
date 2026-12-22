@@ -1246,6 +1246,29 @@ function mergeHolidays(local,remote){
   });
   return Object.values(out).sort((a,b)=>(a.data||'').localeCompare(b.data||''));
 }
+// Configurações do Admin (horário da janta, liberar domingo/feriado). Antes não tinham mesclagem
+// nenhuma: o aparelho que gravasse por último mandava, então um celular que ficou em segundo plano
+// com a configuração velha devolvia o horário antigo por cima do que o Admin acabou de escolher —
+// bug real relatado em 2026-12-22: janta mudada pra 23:59 e a folha continuava marcando janta.
+// Agora cada opção guarda QUANDO foi alterada (config._at) e vence sempre a alteração mais nova.
+function mergeConfig(local,remote){
+  const l=local||{},r=remote||{},la=l._at||{},ra=r._at||{},out={},at={};
+  new Set([...Object.keys(r),...Object.keys(l)]).forEach(k=>{
+    if(k==='_at')return;
+    const tl=la[k]||'',tr=ra[k]||'';
+    // Sem data dos dois lados (dado antigo) vale o servidor, como sempre foi na leitura.
+    const usaLocal=tl!==tr?tl>tr:r[k]===undefined;
+    out[k]=usaLocal?l[k]:r[k];
+    if(tl||tr)at[k]=tl>tr?tl:tr;
+  });
+  if(Object.keys(at).length)out._at=at;
+  return out;
+}
+function setConfig(k,v){
+  state.config={liberarDomingo:false,liberarFeriado:false,...(state.config||{})};
+  state.config[k]=v;
+  state.config._at={...(state.config._at||{}),[k]:new Date().toISOString()};
+}
 // Escalas só são criadas, nunca editadas — uma união simples pelo nome já resolve.
 function mergeEscalas(local,remote){return mergeUnionByKey(local,remote,e=>e.nome);}
 // Funcionários: tinham a MESMA classe de bug que "registros" já teve — 'employees' não estava na
@@ -1301,6 +1324,7 @@ function applyRemote(data){
     else if(k==='periodClosedAt'){state.periodClosedAt=mergeTimestampMap(state.periodClosedAt,data.periodClosedAt);}
     else if(k==='periodReopenedAt'){state.periodReopenedAt=mergeTimestampMap(state.periodReopenedAt,data.periodReopenedAt);}
     else if(k==='holidays'){state.holidays=mergeHolidays(state.holidays,data.holidays);}
+    else if(k==='config'){state.config=mergeConfig(state.config,data.config);}
     else if(k==='escalas'){state.escalas=mergeEscalas(state.escalas,data.escalas);}
     else if(k==='logs'){state.logs=mergeLogs(state.logs,data.logs);}
     else if(k==='employees'){
@@ -1348,6 +1372,7 @@ async function saveToCloudMerged(data){
     merged.periodReopenedAt=mergeTimestampMap(data.periodReopenedAt,remoto.periodReopenedAt);
     merged.holidays=mergeHolidays(data.holidays,remoto.holidays);
     merged.escalas=mergeEscalas(data.escalas,remoto.escalas);
+    merged.config=mergeConfig(data.config,remoto.config);
     merged.logs=mergeLogs(data.logs,remoto.logs);
     merged.employees=mergeEmployees(data.employees,remoto.employees,dead);
     merged.afastamentos=mergeAfastamentos(data.afastamentos,remoto.afastamentos,dead);
@@ -1390,6 +1415,7 @@ async function saveToCloudMerged(data){
     state.periodClosedAt=merged.periodClosedAt; state.periodReopenedAt=merged.periodReopenedAt;
     state.holidays=merged.holidays; state.escalas=merged.escalas; state.logs=merged.logs;
     state.employees=merged.employees; state.afastamentos=merged.afastamentos;
+    state.config=merged.config;
     // 'suporte' também passa por mesclagem (linha acima, mergeByIdLastWriteWinsSorted) mas ficou de
     // fora desta lista por engano — sem isso, se o servidor já tinha uma mensagem que este aparelho
     // ainda não conhecia (ex.: colaborador e Admin escrevendo quase ao mesmo tempo), o "state.suporte"
@@ -1968,7 +1994,27 @@ function getGeo(){
 // pelo Admin em "Abrir Ponto (Manual)" → "Horário de corte da janta" (ver salvarJantaCorte()).
 // Antes era fixo em '18:59' espalhado pelo código; agora todo mundo lê daqui (pedido do
 // administrador em 2026-12-19). '18:59' aqui é só o valor padrão pra quem nunca configurou.
-function jantaCorte(){return (state.config&&state.config.jantaCorte)||'18:59';}
+// Vazio ('') é uma escolha do Admin: janta desligada, ninguém tem janta marcada (2026-12-22).
+// '99:99' é maior que qualquer horário, então nenhuma comparação "saída > corte" dá verdadeiro.
+//
+// A mudança vale a partir do início do período ABERTO no momento em que o Admin salva; períodos
+// anteriores (já fechados) guardam o horário que valia neles — pedido do administrador em
+// 2026-12-22. Por isso o horário fica num histórico {início do período: horário} em
+// config.jantaHist. Antes do primeiro item do histórico vale o 18:59, que era fixo pra todos.
+const JANTA_PADRAO='18:59', JANTA_INICIO='2026-12-16'; // período em que o horário virou configurável
+function jantaHist(){
+  const c=state.config||{};
+  if(c.jantaHist)return c.jantaHist;
+  return {[JANTA_INICIO]:c.jantaCorte===undefined?JANTA_PADRAO:c.jantaCorte};
+}
+function jantaConfigEm(data){
+  const h=jantaHist();
+  const k=Object.keys(h).filter(x=>x<=data).sort().pop();
+  return k===undefined?JANTA_PADRAO:h[k];
+}
+function jantaCorteEm(data){return jantaConfigEm(data)||'99:99';}
+function jantaCorte(){return jantaCorteEm(todayKey());}
+function jantaDesligada(){return jantaConfigEm(todayKey())==='';}
 function nextPunch(){
   const t=myDayObj();
   return SCHED.find(s=>!t[s])||null;
@@ -2809,7 +2855,7 @@ function jornadaCard(){
         <div class="k">🍽️ Janta hoje</div><div class="t" id="jJanta" style="font-size:30px">${jantou?'Sim':'—'}</div></div>
     </div>
     <div class="jornada-foot" style="font-size:12.5px;margin-top:12px">
-      A hora extra é gerada automaticamente quando você ultrapassa o fim da jornada (${j.fim}). A janta é registrada quando a saída é após ${jantaCorte()}.</div>
+      A hora extra é gerada automaticamente quando você ultrapassa o fim da jornada (${j.fim}).${jantaDesligada()?'':` A janta é registrada quando a saída é após ${jantaCorte()}.`}</div>
   </div>`;
 }
 
@@ -3277,7 +3323,7 @@ function collectPonto(empName,keep){
       rows.push({data:d,entrada:'—',saida:'—',total:'Afastado',extraMin:0,extra:'—',janta:false,ajustado:false,afastado:true});
       return;
     }
-    const jantou=!!(day.saida&&day.saida>jantaCorte()); if(jantou)jantas++;
+    const jantou=!!(day.saida&&day.saida>jantaCorteEm(d)); if(jantou)jantas++;
     let total='—', extraMin=0;
     if(day.entrada&&day.saida){
       const iniMin=hmToMin(day.entrada),fimMin=hmToMin(day.saida);
@@ -4048,11 +4094,12 @@ function adminManualPunch(){
     </div>
     <div class="card">
       <h3 style="margin-top:0">🍽️ Horário de corte da janta</h3>
-      <div class="sub">Uma Saída registrada DEPOIS desse horário conta como janta (pedido do administrador em 2026-12-19: antes era fixo em 18:59, agora você escolhe).</div>
+      <div class="sub">Uma Saída registrada DEPOIS desse horário conta como janta. Deixe vazio e salve para ninguém ter janta. Vale para o período aberto agora (desde ${fmtd(dateKey(currentPeriod().start))}) e os próximos; os períodos anteriores não mudam.</div>
       <div class="row2" style="align-items:flex-end">
-        <div class="field" style="margin-top:0"><label>Considerar janta após</label><input class="input" type="time" id="jantaCorteInput" value="${cfg.jantaCorte||'18:59'}"></div>
+        <div class="field" style="margin-top:0"><label>Considerar janta após</label><input class="input" type="time" id="jantaCorteInput" value="${jantaDesligada()?'':jantaCorte()}"></div>
         <button class="btn primary" style="margin-bottom:2px" onclick="salvarJantaCorte()">Salvar</button>
       </div>
+      <div class="sub" style="margin-top:8px">Valendo agora: <b>${jantaDesligada()?'sem janta':'saída depois de '+jantaCorte()}</b></div>
     </div>
     <div class="card">
       <h3 style="margin-top:0">🕘 Últimos lançamentos manuais</h3>
@@ -4063,17 +4110,18 @@ function adminManualPunch(){
 }
 function salvarJantaCorte(){
   const v=document.getElementById('jantaCorteInput').value;
-  if(!v){toast('Erro','Escolha um horário válido.','err');return;}
-  state.config=state.config||{liberarDomingo:false,liberarFeriado:false};
-  state.config.jantaCorte=v;
-  state.logs.unshift({quem:'Admin',acao:'Alterou horário de corte da janta',alvo:v,ip:'187.12.44.9',hora:new Date().toISOString().slice(0,16).replace('T',' ')});
+  // Campo pela metade (ex.: "23:--") também chega aqui como vazio — avisa em vez de desligar a janta.
+  if(document.getElementById('jantaCorteInput').validity.badInput){toast('Horário incompleto','Complete a hora e os minutos, ou apague tudo para desligar a janta.','err');return;}
+  const ini=dateKey(currentPeriod().start);
+  setConfig('jantaHist',{...jantaHist(),[ini]:v});
+  setConfig('jantaCorte',v);
+  state.logs.unshift({quem:'Admin',acao:'Alterou horário de corte da janta',alvo:v||'Sem janta',ip:'187.12.44.9',hora:new Date().toISOString().slice(0,16).replace('T',' ')});
   saveNow();render();
-  toast('Horário salvo',`Saída depois de ${v} agora conta como janta.`,'info');
+  toast('Salvo',v?`Saída depois de ${v} conta como janta, no período aberto agora.`:'Janta desligada no período aberto agora.','info');
 }
 function toggleLiberacao(tipo){
-  state.config=state.config||{liberarDomingo:false,liberarFeriado:false};
-  if(tipo==='domingo')state.config.liberarDomingo=!state.config.liberarDomingo;
-  else state.config.liberarFeriado=!state.config.liberarFeriado;
+  const op=tipo==='domingo'?'liberarDomingo':'liberarFeriado';
+  setConfig(op,!(state.config&&state.config[op]));
   const on=tipo==='domingo'?state.config.liberarDomingo:state.config.liberarFeriado;
   state.logs.unshift({quem:'Admin',acao:(on?'Liberou':'Bloqueou')+' registro',alvo:(tipo==='domingo'?'Domingos':'Feriados'),ip:'187.12.44.9',hora:new Date().toISOString().slice(0,16).replace('T',' ')});
   saveNow();render();
@@ -4081,7 +4129,7 @@ function toggleLiberacao(tipo){
 }
 // Insere um registro manual (uma batida) e reflete no painel do colaborador
 function inserirPontoManual(emp,data,tipo,hora,obs){
-  const janta=(tipo==='Saída'&&hora>jantaCorte());
+  const janta=(tipo==='Saída'&&hora>jantaCorteEm(data));
   const nowIso=new Date().toISOString();
   // Se já existe um registro desse tipo nesse dia, CORRIGE em vez de criar outro — lançar manual de
   // novo pro mesmo dia/tipo antes gerava registros duplicados e conflitantes. E se já existir mais
@@ -5047,7 +5095,7 @@ function saveEscala(){
   state.escalas.push({nome,desc:document.getElementById('esDesc').value||'—',
     h:document.getElementById('esIni').value+' – '+document.getElementById('esFim').value,
     a:document.getElementById('esInt').value||'—',c:cores[state.escalas.length%cores.length],n:0});
-  closeModal();render();toast('Escala criada',nome+' foi adicionada.','info');
+  closeModal();saveNow();render();toast('Escala criada',nome+' foi adicionada.','info');
 }
 
 function adminAbsences(){
@@ -5151,7 +5199,7 @@ function saveAtestado(){
   const fim=new Date(new Date(ini+'T00:00:00').getTime()+(dias-1)*86400000).toISOString().slice(0,10);
   state.afastamentos.unshift({id:newId(),_ts:Date.now(),tipo:'🩺 Atestado',emp,ini,fim,dias,det:`${cid?'CID '+cid+' • ':''}${med||'—'}`,status:'homologado',badge:'b-info'});
   state.logs.unshift({quem:'Admin',acao:'Cadastrou atestado',alvo:`${emp} • ${dias} dia(s)`,ip:'187.12.44.9',hora:new Date().toISOString().slice(0,16).replace('T',' ')});
-  closeModal();render();toast('Atestado cadastrado',emp+' • '+dias+' dia(s).','info');
+  closeModal();saveNow();render();toast('Atestado cadastrado',emp+' • '+dias+' dia(s).','info');
 }
 // Afastamento (licença médica, INSS, licença não remunerada, suspensão etc.) — pedido do
 // administrador: precisava de uma opção de lançamento, dentro de "Férias & Afastamentos", pra
@@ -5247,7 +5295,7 @@ function adminHolidays(){
 function toggleLiberado(i){
   state.holidays[i].liberado=!state.holidays[i].liberado;
   state.holidays[i].liberadoAt=new Date().toISOString(); // marca a decisão do Admin — ver mergeHolidays
-  render();
+  saveNow();render();
   toast('Feriado atualizado',state.holidays[i].nome+': '+(state.holidays[i].liberado?'registro liberado':'bloqueado'),'info');}
 function sincronizarFeriados(){
   const add=garantirFeriadosAutomaticos();
@@ -5267,7 +5315,7 @@ function openFeriadoForm(){
 function saveFeriado(){
   const data=document.getElementById('feData').value,nome=document.getElementById('feNome').value,tipo=document.getElementById('feTipo').value;
   if(!data||!nome){toast('Erro','Preencha data e nome.','err');return;}
-  state.holidays.push({data,nome,tipo});closeModal();render();toast('Feriado cadastrado',`${nome} • ${fmtd(data)}`,'info');
+  state.holidays.push({data,nome,tipo});closeModal();saveNow();render();toast('Feriado cadastrado',`${nome} • ${fmtd(data)}`,'info');
 }
 function adminReports(){
   const R=[['Espelho de Ponto','📄','Registros detalhados por colaborador'],['Banco de Horas','🏦','Saldos, extras e compensações'],

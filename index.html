@@ -4730,7 +4730,7 @@ function espelhoSection(x,bounds){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr class="feriasrow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3"></td><td class="tc">🏖️ Férias</td></tr>`;
         if(r.afastado)return `<tr class="afastadorow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3"></td><td class="tc">🚷 Afastado</td></tr>`;
-        if(r.domingo)return `<tr class="offrow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3">${r.folgaLabel}</td><td class="tc">—</td></tr>`;
+        if(r.domingo)return `<tr class="offrow ${r.folgaLabel==='Domingo'?'domrow':'folgarow'}"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3">${r.folgaLabel}</td><td class="tc">—</td></tr>`;
         if(r.feriado)return `<tr class="offrow feriadorow"><td>${fmtdCurto(r.data)}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc" colspan="3">Folga — Feriado: ${r.feriado}</td><td class="tc">—</td></tr>`;
         return `<tr><td>${fmtdCurto(r.data)}${r.ajustado?' <span class="adjmark">*</span>':''}</td><td>${diaSemanaAbrev(r.data)}</td><td class="tc">${r.entrada}</td><td class="tc">${r.saida}</td><td class="tc${r.extraMin>0?' hasextra':''}">${r.extraMin>0?'+'+r.extra:'—'}</td><td class="tc">${r.janta?'Sim':'—'}</td></tr>`;
       }).join('')
@@ -4812,6 +4812,9 @@ function folhaDocHTML(inner){
     tr.feriasrow td{background:#fff4e0!important;color:#8a5a00;font-weight:700}
     tr.afastadorow td{background:#EDE9FE!important;color:#5B21B6;font-weight:700}
     tr.offrow td{background:#13162B!important;color:#fff!important;font-style:italic}
+    /* Domingo em azul e folga da escala em verde, igual à tela Acompanhar Ponto (2026-12-22). */
+    tr.domrow td{background:#1D4ED8!important}
+    tr.folgarow td{background:#15803D!important}
     tr.feriadorow td{background:#E11D48!important;color:#fff!important;font-style:normal;font-weight:700}
     tfoot .tot td{background:#EEF0FF;font-weight:800;font-size:11.5px;color:#3730A3;padding:6px 8px;border-top:2px solid #4F46E5}
     .ass{display:flex;justify-content:space-around;gap:30px;margin-top:26px;font-size:11px;text-align:center;color:#3d4252}
@@ -5306,49 +5309,36 @@ async function printHTML(html,filename){
     await new Promise(res=>setTimeout(res,350)); // tempo pra fontes/estilos renderizarem
     f.style.height=d.body.scrollHeight+'px'; // libera o iframe pra capturar tudo (relatórios longos incluso)
     await new Promise(res=>setTimeout(res,30));
-    const canvas=await html2canvas(d.body,{scale:2,backgroundColor:'#fff',windowWidth:d.body.scrollWidth});
     const {jsPDF}=window.jspdf;
     const pdf=new jsPDF({unit:'mm',format:'a4'});
     const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight();
+    // Um colaborador por folha: cada ".print-page" (ver imprimirFolhaDoPeriodo e
+    // confirmImprimirPorPeriodo) é capturada SOZINHA e vai pra sua própria página do PDF. Antes,
+    // todos viravam uma imagem só e cada folha era uma "janela" dela — quando o espelho não enchia
+    // a folha, o começo do próximo colaborador aparecia embaixo, cortado (corrigido em 2026-12-22).
+    // Se o espelho passar da altura da folha, reduz pra caber — nunca vai pro verso.
+    const sections=Array.from(d.querySelectorAll('.print-page'));
+    if(sections.length){
+      const M=12,larg=pageW-2*M,alt=pageH-2*M;
+      for(let i=0;i<sections.length;i++){
+        const cv=await html2canvas(sections[i],{scale:2,backgroundColor:'#fff',windowWidth:d.body.scrollWidth});
+        const h=cv.height*larg/cv.width,k=Math.min(1,alt/h);
+        if(i)pdf.addPage();
+        pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',M+(larg-larg*k)/2,M,larg*k,h*k);
+      }
+      pdf.save(safeFn(filename||'documento')+'.pdf');
+      return; // o "finally" abaixo remove o iframe
+    }
+    // Documento de uma seção só (espelho avulso, relatórios): uma imagem contínua, dividida em
+    // páginas de altura fixa.
+    const canvas=await html2canvas(d.body,{scale:2,backgroundColor:'#fff',windowWidth:d.body.scrollWidth});
     const imgW=pageW,imgH=canvas.height*imgW/canvas.width;
     const imgData=canvas.toDataURL('image/jpeg',0.92);
-    // O documento inteiro vira UMA imagem contínua (html2canvas) e cada página do PDF é só uma
-    // "janela" fixa de pageH mm dessa imagem indo pra baixo — "page-break-after" (classe .pb) não
-    // tem nenhum efeito aqui, porque isso é uma propriedade de impressão/paginação de página HTML,
-    // e a imagem já saiu do html2canvas como um retrato único, sem página nenhuma. Resultado real
-    // relatado: pedindo "um ponto por folha" no Fechamento de Folha, se o espelho de um colaborador
-    // não preenchia a página inteira, o começo do espelho do PRÓXIMO colaborador entrava na mesma
-    // folha, porque o corte só olhava múltiplos de pageH, nunca onde um espelho termina e o outro
-    // começa. Correção: quem chama marca cada "folha" com a classe "print-page" (ver
-    // imprimirFolhaDoPeriodo/confirmImprimirPorPeriodo); aqui, se existir pelo menos uma, cada uma
-    // vira sua própria página nova no PDF (usando a MESMA imagem, só mudando o deslocamento vertical
-    // — o de sempre — mas resetando a cada seção em vez de deixar corrido). Documentos com uma seção
-    // só (ex.: espelho avulso de "Imprimir Espelho", relatórios gerais) continuam exatamente como
-    // antes, sem nenhuma seção marcada, então caem no mesmo comportamento de sempre.
-    const SCALE=2;
-    const mmPerCanvasPx=imgW/canvas.width;
-    const sections=Array.from(d.querySelectorAll('.print-page'));
-    const bodyTop=d.body.getBoundingClientRect().top;
-    const padTopPx=parseFloat(d.defaultView.getComputedStyle(d.body).paddingTop)||0;
-    const padTopMM=padTopPx*SCALE*mmPerCanvasPx;
-    const blocks=sections.length?sections.map((el,i)=>{
-      const topCss=el.getBoundingClientRect().top-bodyTop;
-      const bottomCss=i<sections.length-1?(sections[i+1].getBoundingClientRect().top-bodyTop):(d.body.scrollHeight);
-      const topMM=Math.max(0,topCss*SCALE*mmPerCanvasPx-padTopMM);
-      const bottomMM=Math.max(topMM,bottomCss*SCALE*mmPerCanvasPx-padTopMM);
-      return {topMM,heightMM:bottomMM-topMM};
-    }):[{topMM:0,heightMM:imgH}];
-    let firstPage=true;
-    blocks.forEach(({topMM,heightMM})=>{
-      // Sempre pelo menos 1 página por seção, mesmo que ela caiba em menos de uma pageH — é
-      // exatamente isso que garante "uma folha por colaborador" mesmo quando o espelho é curto.
-      const pages=Math.max(1,Math.ceil(heightMM/pageH));
-      for(let p=0;p<pages;p++){
-        if(!firstPage)pdf.addPage();
-        firstPage=false;
-        pdf.addImage(imgData,'JPEG',0,-(topMM+p*pageH),imgW,imgH);
-      }
-    });
+    const pages=Math.max(1,Math.ceil(imgH/pageH));
+    for(let p=0;p<pages;p++){
+      if(p)pdf.addPage();
+      pdf.addImage(imgData,'JPEG',0,-p*pageH,imgW,imgH);
+    }
     pdf.save(safeFn(filename||'documento')+'.pdf');
   }catch(e){
     console.error('Falha ao gerar PDF da impressão',e);

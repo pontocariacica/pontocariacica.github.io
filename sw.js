@@ -35,7 +35,7 @@ self.addEventListener('push', e => {
   try { m = e.data.json(); } catch (_) {}
   e.waitUntil(self.registration.showNotification(m.title || 'Ponto transauto', {
     body: m.body || 'Confira seu ponto de hoje.', tag: m.tag || 'ponto', renotify: true,
-    icon: '/icon-192.png', lang: 'pt-BR', vibrate: [200, 100, 200]
+    icon: '/icon-192.png', badge: '/badge-96.png', lang: 'pt-BR', vibrate: [200, 100, 200]
   }));
 });
 self.addEventListener('notificationclick', e => {

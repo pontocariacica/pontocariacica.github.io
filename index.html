@@ -1584,6 +1584,15 @@ function almocoOverlapMin(iniMin,fimMin){
 // Generalizada (aceita um funcionário qualquer, não só o usuário logado) — usada tanto pelo
 // card "Jornada em Andamento" do colaborador (via jornadaInfo(), abaixo) quanto pelo painel do
 // admin, que precisa do andamento do dia de TODOS os colaboradores ao mesmo tempo.
+// Jornada efetiva do colaborador numa data. Se existir histórico (jornadaHist, criado quando o
+// Admin muda a jornada — ver saveEmployee), usa a vigente até aquela data; senão a jornada base do
+// cadastro. Mesma ideia da janta (jantaConfigEm): mudar a jornada NÃO altera períodos passados já
+// pagos — a nova vale só a partir do período em que passou a valer.
+function jornadaEm(emp,dateKey){
+  const h=emp&&emp.jornadaHist;
+  if(h){const k=Object.keys(h).filter(x=>x<=dateKey).sort().pop();if(k!==undefined&&h[k])return h[k];}
+  return (emp&&emp.jornada)||'08:00–17:00';
+}
 function jornadaInfoFor(u){
   u=u||{};
   const dow=new Date().getDay();
@@ -1592,7 +1601,8 @@ function jornadaInfoFor(u){
   // Dia de folga (domingo por padrão, ou os dias fora da escala própria do colaborador — ver
   // diaDeFolgaPara) ou feriado: tudo que for trabalhado conta como hora extra.
   const isDescanso=diaDeFolgaPara(u,dow)||!!feriadoDe(todayKey());
-  const j=escalaPropria?(u.jornada||'08:00–17:00'):((isSat&&u.jornadaSab)?u.jornadaSab:(u.jornada||'08:00–17:00'));
+  const jEf=jornadaEm(u,todayKey());
+  const j=escalaPropria?jEf:((isSat&&u.jornadaSab)?u.jornadaSab:jEf);
   const [ini,fim]=j.split(/[–-]/).map(s=>s.trim());
   const t=empDayObj(u.nome);
   // Prevista líquida: desconta da janela cadastrada (ex.: 08:00–17:00) a 1h de almoço que
@@ -2407,7 +2417,8 @@ function autoPreencherPontosEsquecidos(){
         if(desfezEntrada||desfezSaida)mudou=true;
         continue;
       }
-      const j=escalaPropria?(emp.jornada||'08:00–17:00'):((isSat&&emp.jornadaSab)?emp.jornadaSab:(emp.jornada||'08:00–17:00'));
+      const jEf=jornadaEm(emp,key);
+      const j=escalaPropria?jEf:((isSat&&emp.jornadaSab)?emp.jornadaSab:jEf);
       const partes=j.split(/[–-]/).map(s=>s.trim());
       const ini=partes[0]||'08:00',fim=partes[1]||'17:00';
       const doDia=meusRegistros.filter(r=>r.data===key);
@@ -3415,7 +3426,10 @@ function collectPonto(empName,keep){
       total=fmtMin(worked);
       const dow=new Date(d+'T12:00:00').getDay();
       const escalaPropria=Array.isArray(empObj&&empObj.diasTrabalho)&&empObj.diasTrabalho.length;
-      let prevista=previstaWeekday;                 // seg. a sex. (ou todo dia da escala própria)
+      // prevista do dia pela jornada EFETIVA naquela data (ver jornadaEm) — permite que uma
+      // mudança de jornada valha só de um período em diante, sem alterar os já fechados.
+      const jwD=jornadaEm(empObj,d).split(/[–-]/).map(s=>s.trim());
+      let prevista=Math.max(0,(parseHM(jwD[1]||'17:00')-parseHM(jwD[0]||'08:00'))/60000-almocoOverlapMin(hmToMin(jwD[0]||'08:00'),hmToMin(jwD[1]||'17:00'))); // seg. a sex. (ou todo dia da escala própria)
       if(!escalaPropria&&dow===6)prevista=previstaSab; // sábado: jornada reduzida (só sem escala própria)
       if(diaDeFolgaPara(empObj,dow))prevista=0;      // dia de folga (domingo, ou fora da escala própria): descanso -> tudo é hora extra
       // feriado: só conta tudo como hora extra se o feriado NÃO foi liberado. Um feriado marcado
@@ -3711,7 +3725,7 @@ function colabProfile(){
       <div class="grid g-2" style="gap:12px">
         ${infoRow('Matrícula',u.matricula||'—')}${infoRow('E-mail / Login',u.email)}
         ${infoRow('Setor',u.setor)}${infoRow('Função',u.funcao)}
-        ${infoRow('Escala',u.escala)}${infoRow('Jornada',u.jornada)}
+        ${infoRow('Escala',u.escala)}${infoRow('Jornada',jornadaEm(u,todayKey()))}
         ${(Array.isArray(u.diasTrabalho)&&u.diasTrabalho.length)?infoRow('Dias de trabalho',u.diasTrabalho.slice().sort().map(n=>DIA_CURTO[n]).join(', ')):infoRow('Jornada (sábado)',u.jornadaSab||'08:00–12:00')}${infoRow('Admissão',u.admissao||'—')}
         ${infoRow('Banco de horas',u.banco||'+00:00')}
       </div>
@@ -3950,7 +3964,7 @@ function adminEmployees(){
   const list=state.employees.filter(e=>(!q||[e.nome,e.email,e.setor,e.funcao].some(x=>x.toLowerCase().includes(q)))&&(sf==='todos'||e.status===sf));
   const rows=list.map(e=>`<tr>
     <td><div class="uname"><img class="tavatar" src="${e.av}"><div><b>${e.nome}</b><small>${e.email}</small></div></div></td>
-    <td>${e.setor}</td><td>${e.funcao}</td><td>${e.escala}</td><td>${e.jornada}</td>
+    <td>${e.setor}</td><td>${e.funcao}</td><td>${e.escala}</td><td>${jornadaEm(e,todayKey())}</td>
     <td><span class="badge ${e.banco.startsWith('-')?'b-crit':'b-good'}">${e.banco}</span></td>
     <td>${statusBadge(e.status)}</td>
     <td style="white-space:nowrap">
@@ -4017,9 +4031,9 @@ function openEmployeeForm(id){
         ${['5x2','6x1','12x36','Personalizada'].map(o=>`<option ${e&&e.escala===o?'selected':''}>${o}</option>`).join('')}</select></div>
       <div class="field"><label>Jornada de trabalho <small style="color:var(--muted);font-weight:400">(seg. a sex.)</small></label>
         <div style="display:flex;gap:8px;align-items:center">
-          <input class="input" type="time" id="fJorIni" value="${(e?e.jornada:'08:00–17:00').split(/[–-]/)[0].trim()}" style="flex:1">
+          <input class="input" type="time" id="fJorIni" value="${(e?jornadaEm(e,todayKey()):'08:00–17:00').split(/[–-]/)[0].trim()}" style="flex:1">
           <span style="color:var(--muted);font-size:13px">às</span>
-          <input class="input" type="time" id="fJorFim" value="${(e?e.jornada:'08:00–17:00').split(/[–-]/)[1].trim()}" style="flex:1">
+          <input class="input" type="time" id="fJorFim" value="${(e?jornadaEm(e,todayKey()):'08:00–17:00').split(/[–-]/)[1].trim()}" style="flex:1">
         </div>
       </div>
     </div>
@@ -4071,7 +4085,17 @@ function saveEmployee(id){
   if(id){
     const e=state.employees.find(x=>x.id===id);
     const nomeAntigo=e.nome;
-    Object.assign(e,data,{login:data.email,senha,_ts:Date.now()});
+    // Jornada é tratada à parte: em vez de sobrescrever a jornada base do cadastro (o que mudaria
+    // a hora extra de períodos passados já pagos), uma mudança de jornada é registrada no
+    // histórico (jornadaHist) valendo do INÍCIO do período atual em diante. Períodos anteriores
+    // continuam usando a jornada que já estava valendo. Ver jornadaEm.
+    const {jornada:jornadaNova,...dataSemJornada}=data;
+    const jornadaAtual=jornadaEm(e,todayKey());
+    Object.assign(e,dataSemJornada,{login:data.email,senha,_ts:Date.now()});
+    if(jornadaNova&&jornadaNova!==jornadaAtual){
+      const pIni=dateKey(periodBounds(new Date()).start);
+      e.jornadaHist={...(e.jornadaHist||{}),[pIni]:jornadaNova};
+    }
     // registros/fechamentos/closedPeriods etc. são referenciados pelo NOME do colaborador (texto),
     // não pelo id — sem isso, renomear alguém (ex.: completar o nome dele) "perdia" todo o
     // histórico: o cartão dele passava a aparecer vazio, porque tudo continuava salvo sob o nome

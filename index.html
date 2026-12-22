@@ -2203,6 +2203,9 @@ function diaBloqueadoParaAuto(empNome,dateKey,dow){
   const h=feriadoDe(dateKey);
   if(h && !cfg.liberarFeriado && !h.liberado) return true;
   if(feriasDe(empNome,dateKey)) return true;
+  // Afastado: nada é preenchido até o último dia do afastamento; no dia seguinte (a volta) o
+  // preenchimento automático recomeça sozinho — pedido do administrador em 2026-12-22.
+  if(afastadoEm(empNome,dateKey)) return true;
   return false;
 }
 const AUTO_PREENCHIMENTO_LIMITE_DIAS=14; // nunca retroage mais que isso numa única varredura
@@ -2433,6 +2436,10 @@ function proximoFeriado(){
 function diaDeFolgaPara(emp,dow){
   if(emp&&Array.isArray(emp.diasTrabalho)&&emp.diasTrabalho.length)return !emp.diasTrabalho.includes(dow);
   return dow===0;
+}
+// Afastamento lançado pelo Admin ("🚷 Afastado") que cobre esse dia — ver saveAfastamento.
+function afastadoEm(empName,dateKey){
+  return (state.afastamentos||[]).find(a=>a.emp===empName&&a.tipo&&a.tipo.includes('Afastado')&&a.status!=='cancelado'&&a.ini&&a.fim&&dateKey>=a.ini&&dateKey<=a.fim)||null;
 }
 function registroBloqueado(dateKey,dow){
   const cfg=state.config||{};
@@ -3193,7 +3200,12 @@ function collectPonto(empName,keep){
   // prioriza o que já foi ajustado e, empatando, o mais recente (campo "at").
   const filtrados=state.registros.filter(r=>r.emp===empName&&r.data&&r.data<=tkMax&&keep(r.data));
   const melhorPorChave={};
+  // Durante um afastamento, a Saída que o próprio sistema preencheu (id "auto:", nunca corrigida por
+  // ninguém) não vale: o dia aparece como "Afastado". Ponto real, ajuste e lançamento manual
+  // continuam aparecendo normalmente.
+  const autoNoAfastamento=r=>String(r.id).startsWith('auto:')&&!r.ajustado&&!r.manual&&!!afastadoEm(empName,r.data);
   filtrados.forEach(r=>{
+    if(autoNoAfastamento(r))return;
     const k=r.data+'|'+r.tipo;
     const atual=melhorPorChave[k];
     if(!atual){melhorPorChave[k]=r;return;}
@@ -5056,8 +5068,9 @@ function adminAbsences(){
   const vacAll=state.vacations.slice().sort((a,b)=>b.ini.localeCompare(a.ini)).map(v=>`<tr>
     <td><b>${escapeHtml(v.emp)}</b></td><td>🏖️ Férias</td><td>${fmtd(v.ini)}</td><td>${fmtd(v.fim)}</td><td>${v.dias}</td>
     <td>${v.abono?'Abono: sim':'—'}</td><td><span class="badge ${vacBadge(v.status)}">${v.status}</span></td></tr>`).join('');
-  const afast=state.afastamentos.map(a=>`<tr><td><b>${escapeHtml(a.emp)}</b></td><td>${escapeHtml(a.tipo)}</td><td>${fmtd(a.ini)}</td><td>${fmtd(a.fim)}</td>
-    <td>${a.dias}</td><td>${escapeHtml(a.det)}</td><td><span class="badge ${a.badge}">${a.status}</span></td></tr>`).join('');
+  const afast=state.afastamentos.map((a,i)=>`<tr><td><b>${escapeHtml(a.emp)}</b></td><td>${escapeHtml(a.tipo)}</td><td>${fmtd(a.ini)}</td><td>${fmtd(a.fim)}</td>
+    <td>${a.dias}</td><td>${escapeHtml(a.det)}</td><td><span class="badge ${a.badge}">${a.status}</span></td>
+    <td><button class="btn sm ghost" onclick="openEditarDatasAfast(${i})">✏️ Alterar datas</button></td></tr>`).join('');
   return `${head('Férias & Afastamentos','Aprove férias e cadastre folgas, afastamentos e atestados.',
     `<button class="btn ghost" onclick="openAtestadoForm()">🩺 Cadastrar Atestado</button>
      <button class="btn ghost" onclick="openAfastamentoForm()">🚷 Cadastrar Afastamento</button>
@@ -5073,7 +5086,7 @@ function adminAbsences(){
     <div class="tbl-wrap"><table><thead><tr><th>Colaborador</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Dias</th><th>Detalhe</th><th>Status</th></tr></thead>
     <tbody>${vacAll}</tbody></table></div></div>
   <div class="card" style="margin-top:16px"><h3>Afastamentos & atestados</h3>
-    <div class="tbl-wrap"><table><thead><tr><th>Colaborador</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Dias</th><th>Detalhe</th><th>Status</th></tr></thead>
+    <div class="tbl-wrap"><table><thead><tr><th>Colaborador</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Dias</th><th>Detalhe</th><th>Status</th><th>Ação</th></tr></thead>
     <tbody>${afast}</tbody></table></div></div>`;
 }
 function decideVacation(id,acao){
@@ -5165,6 +5178,48 @@ function openAfastamentoForm(){
   </div>
   <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
   <button class="btn primary" onclick="saveAfastamento()">Cadastrar</button></div>`});
+}
+// Altera o início/término de um afastamento ou atestado já lançado (ex.: afastamento prorrogado, ou
+// colaborador que volta antes) — pedido do administrador em 2026-12-22.
+let editAfastRef=null;
+function openEditarDatasAfast(i){
+  const a=state.afastamentos[i];if(!a)return;
+  editAfastRef=afastMergeKey(a); // guarda a identidade, não a posição: a lista pode mudar ao sincronizar
+  openModal({content:`<div class="modal-head"><h3>✏️ Alterar datas</h3></div>
+  <div class="modal-body">
+    <div class="sub" style="margin-bottom:12px"><b>${escapeHtml(a.emp)}</b> • ${escapeHtml(a.tipo)} • hoje: ${fmtd(a.ini)} a ${fmtd(a.fim)}</div>
+    <div class="row2">
+      <div class="field"><label>Início</label><input class="input" type="date" id="edAfIni" value="${a.ini}" oninput="updEditarAfast()"></div>
+      <div class="field"><label>Término (último dia fora)</label><input class="input" type="date" id="edAfFim" value="${a.fim}" oninput="updEditarAfast()"></div>
+    </div>
+    <div id="edAfInfo" style="margin-top:14px;text-align:center;padding:12px;border-radius:12px;background:var(--surface-2)"></div>
+  </div>
+  <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Cancelar</button>
+  <button class="btn primary" onclick="salvarDatasAfast()">Salvar</button></div>`});
+  updEditarAfast();
+}
+function updEditarAfast(){
+  const ini=document.getElementById('edAfIni').value,fim=document.getElementById('edAfFim').value,d=contarDias(ini,fim);
+  let txt='Escolha um período válido.';
+  if(d>=1){const v=new Date(fim+'T12:00:00');v.setDate(v.getDate()+1);txt=`<b>${d}</b> dia(s) corridos • volta em <b>${fmtd(dateKey(v))}</b>`;}
+  document.getElementById('edAfInfo').innerHTML=txt;
+}
+function salvarDatasAfast(){
+  const a=state.afastamentos.find(x=>afastMergeKey(x)===editAfastRef);
+  if(!a){closeModal();render();toast('Registro não encontrado','Ele foi alterado em outro aparelho. Abra de novo.','err');return;}
+  const ini=document.getElementById('edAfIni').value,fim=document.getElementById('edAfFim').value,dias=contarDias(ini,fim);
+  if(dias<1){toast('Erro','O término precisa ser igual ou depois do início.','err');return;}
+  const antes=`${fmtd(a.ini)} a ${fmtd(a.fim)}`;
+  if(a.id==null){
+    // Registro antigo, sem id: a chave dele inclui as datas. Sem marcar a chave velha como excluída,
+    // a sincronização traria de volta a versão com as datas antigas, duplicada.
+    if(!state.deletedKeys)state.deletedKeys=[];
+    state.deletedKeys.push({k:'afast:'+editAfastRef,at:new Date().toISOString()});
+    a.id=newId();
+  }
+  a.ini=ini;a.fim=fim;a.dias=dias;a._ts=Date.now();
+  state.logs.unshift({quem:'Admin',acao:'Alterou datas de afastamento',alvo:`${a.emp} • ${antes} → ${fmtd(ini)} a ${fmtd(fim)}`,ip:'187.12.44.9',hora:new Date().toISOString().slice(0,16).replace('T',' ')});
+  closeModal();saveNow();render();toast('Datas alteradas',`${a.emp}: ${fmtd(ini)} a ${fmtd(fim)}.`,'info');
 }
 function updAdminAfastamento(){const d=contarDias(document.getElementById('afIni').value,document.getElementById('afFim').value);
   document.getElementById('afDias').textContent=d<0?'—':d;}

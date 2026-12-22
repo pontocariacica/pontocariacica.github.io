@@ -15,9 +15,10 @@
      "colado" no cache da aba/navegador mesmo depois de trocar o desenho no servidor (bug real
      visto em produção ao trocar o ícone t → relógio: o arquivo já estava atualizado no servidor,
      mas a aba continuava mostrando o ícone antigo). Sempre que o ícone mudar de novo, suba este
-     número (v=3, v=4...) para forçar a atualização de novo. -->
-<link rel="apple-touch-icon" href="icon-192.png?v=2">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+     número (v=4, v=5...) para forçar a atualização de novo — AQUI e no manifest.json: é a mudança do
+     endereço no manifest que faz o Chrome do Android trocar a logo de quem já instalou. -->
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
 <!-- Tipografia moderna (fallback automático pro system-ui caso a fonte não carregue, ex.: sem rede) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1806,6 +1807,7 @@ function loginAsEmployee(emp){
   autoFecharPeriodoAnterior();
   enterApp();
   avisoVerificar();
+  logoAbrirAviso();
 }
 // Credenciais do administrador
 // A senha não fica mais em texto puro no código-fonte — em vez disso guardamos aqui só o hash
@@ -1950,6 +1952,61 @@ function avisoCard(perfil){
   return `<div class="card" style="margin-top:0;margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     <div style="font-size:26px">🔔</div>
     <div style="flex:1;min-width:190px"><b>Avisos de ponto no celular</b><div class="sub" style="margin:2px 0 0">${txt}</div></div>${bt}</div>`;
+}
+
+/* ============================ LOGO ANTIGA NO APARELHO ============================
+   Pedido do administrador em 2026-12-22 (o texto para o colaborador diz só "atualização"). Um site não consegue trocar sozinho o ícone já instalado:
+   no Android o Chrome oferece a troca quando o endereço do ícone muda no manifest; no iPhone só
+   removendo e adicionando de novo. O app também não sabe qual logo está na tela do aparelho, por
+   isso o cartão mostra a logo certa e pergunta. Para um próximo ícone, suba LOGO_VERSAO junto. */
+const LOGO_VERSAO='3';
+function logoCard(){
+  const app=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  let ok;try{ok=localStorage.getItem('pontoapp_logo_ok')===LOGO_VERSAO;}catch(e){}
+  if(!app||ok)return '';
+  return `<div class="card" style="margin-top:0;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <img src="icon-192.png?v=${LOGO_VERSAO}" alt="" style="width:52px;height:52px;border-radius:13px">
+    <div style="flex:1;min-width:190px"><b>Atualização disponível</b><div class="sub" style="margin:2px 0 0">Toque no botão para atualizar o app.</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="logoAtualizar()">🔄 Atualizar o app</button>
+    <button class="btn ghost" onclick="logoOk()">Já atualizei</button></div></div>`;
+}
+// Aviso grande na frente, assim que o colaborador abre o app (uma vez por abertura, até confirmar).
+// Tem "Agora não" de propósito: ninguém pode ficar impedido de bater o ponto por causa da logo.
+let logoAvisou=false;
+function logoAbrirAviso(){
+  if(logoAvisou||state.role!=='colab'||!logoCard()||document.getElementById('overlay').classList.contains('show'))return;
+  logoAvisou=true;
+  openModal({content:`<div class="modal-body" style="text-align:center;padding:30px 22px 22px">
+    <img src="icon-192.png?v=${LOGO_VERSAO}" alt="" style="width:104px;height:104px;border-radius:26px;display:block;margin:0 auto 16px;box-shadow:0 10px 26px rgba(28,71,159,.35)">
+    <h3 style="margin:0;font-size:22px">Atualização disponível</h3>
+    <p style="margin:8px 0 22px;font-size:15px;line-height:1.5;color:var(--text-2)">Toque no botão para atualizar.</p>
+    <button class="btn primary" style="width:100%;justify-content:center;font-size:19px;font-weight:800;padding:19px 12px" onclick="logoAtualizar()">🔄 ATUALIZAR O APP</button>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" style="flex:1;justify-content:center" onclick="closeModal()">Agora não</button>
+    <button class="btn ghost" style="flex:1;justify-content:center" onclick="logoOk()">Já atualizei</button></div></div>`});
+}
+function logoOk(){try{localStorage.setItem('pontoapp_logo_ok',LOGO_VERSAO);}catch(e){}closeModal();render();}
+function logoAtualizar(){
+  // baixa a versão mais nova do app; a logo depende dos passos abaixo
+  try{navigator.serviceWorker.getRegistration().then(x=>x&&x.update()).catch(()=>{});}catch(e){}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const li='margin:8px 0 0 20px;padding:0;font-size:14px;line-height:1.8;color:var(--text-1)';
+  const fim='<li>Entre com seu usuário e senha e ative as <b>notificações</b> de novo.</li>';
+  const passos=ios?`<ol style="${li}">
+      <li>Segure o ícone do Ponto na tela e toque em <b>Remover app</b> → <b>Apagar</b>.</li>
+      <li>Abra o <b>Safari</b> em <b>pontocariacica.github.io</b></li>
+      <li>Toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>.</li>
+      <li>Abra o app de novo pela Tela de Início.</li>${fim}</ol>`
+    :`<b style="font-size:14.5px">Primeiro, tente assim</b><ol style="${li}">
+      <li>Feche o app e abra de novo.</li>
+      <li>Se aparecer um pedido de <b>atualização</b>, aceite.</li></ol>
+      <div class="divider"></div><b style="font-size:14.5px">Se não aparecer o pedido</b><ol style="${li}">
+      <li>Segure o ícone do Ponto e toque em <b>Desinstalar</b>.</li>
+      <li>Abra o <b>Chrome</b> em <b>pontocariacica.github.io</b></li>
+      <li>Toque em <b>⋮</b> → <b>Instalar aplicativo</b>.</li>${fim}</ol>`;
+  openModal({content:`<div class="modal-head"><h3>🔄 Atualizar o app</h3></div>
+  <div class="modal-body">${navigator.onLine===false?'<div class="sub" style="color:var(--s-crit);font-weight:700;margin-bottom:10px">Você está sem internet. Conecte antes de remover o app, para não perder pontos ainda não enviados.</div>':''}${passos}
+    <div class="sub" style="margin:12px 0 0">Seus pontos ficam salvos no sistema. Faça isso com internet e saiba seu usuário e senha antes de remover.</div></div>
+  <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Fechar</button><button class="btn primary" onclick="logoOk()">Já atualizei</button></div>`});
 }
 
 /* ============================ TEMA / SIDEBAR ============================ */
@@ -2864,6 +2921,7 @@ function colabDashboard(){
   ${bannerPeriodoAberto()}
   ${bannerEntradaObrigatoria()}
   ${avisoCard()}
+  ${logoCard()}
   ${jornadaCard()}
   ${feriado?`<div class="card" style="margin-top:16px"><h3>📌 Próximo feriado</h3>
     <div class="mini-list">

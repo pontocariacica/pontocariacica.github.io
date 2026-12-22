@@ -29,3 +29,17 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(e.request).then(r => r || caches.match('/index.html')))
   );
 });
+// Avisos de ponto (Entrada/Saída não registrada) — enviados pela função "ponto-avisos" do Supabase.
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data.json(); } catch (_) {}
+  e.waitUntil(self.registration.showNotification(m.title || 'Ponto transauto', {
+    body: m.body || 'Confira seu ponto de hoje.', tag: m.tag || 'ponto', renotify: true,
+    icon: '/icon-192.png', lang: 'pt-BR', vibrate: [200, 100, 200]
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('/')));
+});

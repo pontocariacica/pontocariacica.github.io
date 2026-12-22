@@ -1805,6 +1805,7 @@ function loginAsEmployee(emp){
   // do app), sem esperar por nenhuma ação dele — ver autoFecharPeriodoAnterior().
   autoFecharPeriodoAnterior();
   enterApp();
+  avisoVerificar();
 }
 // Credenciais do administrador
 // A senha não fica mais em texto puro no código-fonte — em vez disso guardamos aqui só o hash
@@ -1838,7 +1839,7 @@ async function doLogin(){
   if(emp.status==='inativo')return toast('Usuário inativo','Seu acesso está bloqueado. Fale com o administrador.','err');
   loginAsEmployee(emp);
 }
-function logout(){clearSession();document.getElementById('app').style.display='none';document.getElementById('login').style.display='grid';state.role=null;state.user=null;}
+function logout(){if(state.role==='colab')avisoRemoverDaqui();avisoEstado='';clearSession();document.getElementById('app').style.display='none';document.getElementById('login').style.display='grid';state.role=null;state.user=null;}
 
 /* ============================ INSTALAR APP (PWA) ============================ */
 let deferredPrompt=null;
@@ -1873,6 +1874,82 @@ async function openInstallHelp(){
     </div>
   </div>
   <div class="modal-foot"><button class="btn primary" onclick="closeModal()">Entendi</button></div>`});
+}
+
+/* ============================ AVISOS NO CELULAR (PUSH) ============================
+   Pedido do administrador em 2026-12-22: avisar no telefone, mesmo com o app fechado, quem não bateu
+   a Entrada ou a Saída no horário (5 e 30 minutos depois). Quem decide e envia é a função
+   "ponto-avisos" no Supabase, que roda a cada 5 minutos e respeita folga, feriado, férias, atestado
+   e afastamento. Aqui no app só fica o liga/desliga deste aparelho. */
+let avisoEstado=''; // '' (verificando) | 'sem-suporte' | 'instalar' | 'bloqueado' | 'desligado' | 'ligado'
+const AVISO_OFF='pontoapp_avisos_off';
+const avisoFlag=v=>{try{if(v===undefined)return localStorage.getItem(AVISO_OFF)==='1';v?localStorage.setItem(AVISO_OFF,'1'):localStorage.removeItem(AVISO_OFF);}catch(e){return false;}};
+function avisoSuporte(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const app=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(ios&&!app)return 'instalar'; // no iPhone só funciona com o app na Tela de Início
+  return ('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)?'':'sem-suporte';
+}
+async function avisoApi(corpo){
+  const res=await fetch(supabaseConfig.url+'/functions/v1/ponto-avisos',{method:'POST',keepalive:true,
+    headers:{'Content-Type':'application/json',apikey:supabaseConfig.anonKey,Authorization:'Bearer '+supabaseConfig.anonKey},body:JSON.stringify(corpo)});
+  if(!res.ok)throw new Error('avisos '+res.status);
+  return res.json();
+}
+async function avisoInscrever(teste){
+  const nome=state.user.nome,reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){
+    const {chave}=await avisoApi({acao:'chave'});
+    const bin=atob(chave.replace(/-/g,'+').replace(/_/g,'/'));
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(bin,c=>c.charCodeAt(0))});
+  }
+  return avisoApi({acao:'inscrever',emp:nome,sub:sub.toJSON(),teste:!!teste});
+}
+function avisoMudou(e){if(avisoEstado===e)return;avisoEstado=e;if(state.role==='colab'&&(state.page==='dashboard'||state.page==='profile'))render();}
+// Ao entrar no app: se este aparelho já tem permissão, renova a inscrição em silêncio.
+async function avisoVerificar(){
+  if(state.role!=='colab')return;
+  const s=avisoSuporte();if(s)return avisoMudou(s);
+  if(Notification.permission==='denied')return avisoMudou('bloqueado');
+  if(Notification.permission!=='granted'||avisoFlag())return avisoMudou('desligado');
+  try{await avisoInscrever(false);avisoMudou('ligado');}catch(e){console.warn('Avisos:',e&&e.message);avisoMudou('desligado');}
+}
+async function avisoAtivar(btn){
+  if(avisoEstado==='instalar')return openInstallHelp();
+  if(btn){btn.disabled=true;btn.textContent='Ativando…';}
+  try{
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){avisoMudou(p==='denied'?'bloqueado':'desligado');toast('Notificações não ativadas','Permita as notificações para receber os avisos.','err');return;}
+    const res=await avisoInscrever(true);
+    avisoFlag(false);avisoMudou('ligado');
+    toast('Notificações ativadas',res.teste?'Enviamos um aviso de teste para este aparelho.':'O aviso de teste não saiu, mas o aparelho foi cadastrado.','info');
+  }catch(e){console.warn('Avisos:',e&&e.message);toast('Não foi possível ativar','Verifique a internet e tente novamente.','err');}
+  finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='🔔 Ativar notificações';}}
+}
+async function avisoRemoverDaqui(){
+  try{
+    if(!('serviceWorker' in navigator))return;
+    const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&reg.pushManager&&await reg.pushManager.getSubscription();
+    if(sub){await avisoApi({acao:'sair',endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe();}
+  }catch(e){}
+}
+async function avisoDesativar(){avisoFlag(true);await avisoRemoverDaqui();avisoMudou('desligado');toast('Notificações desativadas','Este aparelho não receberá mais avisos.','info');}
+function avisoCard(perfil){
+  const e=avisoEstado;
+  if(!e||(!perfil&&(e==='ligado'||e==='sem-suporte'||avisoFlag())))return '';
+  const txt={
+    ligado:'Ativadas neste aparelho. Você é avisado 5 e 30 minutos depois do horário se faltar bater a Entrada ou a Saída.',
+    desligado:'Receba um aviso no celular se esquecer de bater a Entrada ou a Saída.',
+    instalar:'No iPhone, primeiro adicione o app à Tela de Início e abra por lá. Depois ative as notificações.',
+    bloqueado:'As notificações estão bloqueadas. Libere nas configurações do celular, em Notificações, e abra o app de novo.',
+    'sem-suporte':'Este aparelho ou navegador não recebe notificações do app.'}[e];
+  const bt=e==='ligado'?'<button class="btn ghost sm" onclick="avisoDesativar()">Desativar</button>'
+    :e==='desligado'?'<button class="btn primary" onclick="avisoAtivar(this)">🔔 Ativar notificações</button>'
+    :e==='instalar'?'<button class="btn primary" onclick="avisoAtivar()">📲 Ver como fazer</button>':'';
+  return `<div class="card" style="margin-top:0;margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="font-size:26px">🔔</div>
+    <div style="flex:1;min-width:190px"><b>Avisos de ponto no celular</b><div class="sub" style="margin:2px 0 0">${txt}</div></div>${bt}</div>`;
 }
 
 /* ============================ TEMA / SIDEBAR ============================ */
@@ -2786,6 +2863,7 @@ function colabDashboard(){
   return `${head('Início','Olá, '+primeiro+' 👋 Acompanhe suas horas extras e jantas.')}
   ${bannerPeriodoAberto()}
   ${bannerEntradaObrigatoria()}
+  ${avisoCard()}
   ${jornadaCard()}
   ${feriado?`<div class="card" style="margin-top:16px"><h3>📌 Próximo feriado</h3>
     <div class="mini-list">
@@ -3617,6 +3695,7 @@ function cancelVacation(id){
 function colabProfile(){
   const u=state.user;
   return `${head('Meu Perfil','Seus dados e foto.')}
+  ${avisoCard(true)}
   <div class="grid g-3">
     <div class="card" style="text-align:center">
       <img src="${u.av}" style="width:120px;height:120px;border-radius:24px;margin:8px auto 12px;display:block">

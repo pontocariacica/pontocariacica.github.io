@@ -603,6 +603,11 @@ html[data-theme="dark"] .sup-status{color:var(--green)}
 /* ===== Ajuste global de tamanho da fonte/interface ===== */
 :root{ --ui-scale:0.93; }
 body{ zoom: var(--ui-scale); }
+/* Faixas de domingo (azul), folga da escala (verde) e feriado (vermelho) nas tabelas de ponto, em
+   degradê — pedido do administrador em 2026-12-22. A impressão usa cores próprias (folhaDocHTML). */
+tr.faixa-dom{background:linear-gradient(160deg,#1E1B4B,#4F46E5 78%)!important}
+tr.faixa-folga{background:linear-gradient(160deg,#052E16,#15803D 78%)!important}
+tr.faixa-feriado{background:linear-gradient(160deg,#7F1D1D,#E11D48 78%)!important}
 </style>
 </head>
 <body>
@@ -3073,8 +3078,8 @@ function colabHistory(){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="3"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="3"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        if(r.domingo)return `<tr style="background:linear-gradient(160deg,#1E1B4B,var(--blue) 78%)"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
-        if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr class="${r.folgaLabel==='Domingo'?'faixa-dom':'faixa-folga'}"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.feriado)return `<tr class="faixa-feriado"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="3" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         // Cor viva por linha (pedido do administrador em 2026-12-19, "deixar o histórico mais
         // vivo"): uma faixinha colorida à esquerda de cada dia, pra bater o olho sem precisar ler
         // cada coluna. Prioridade (o que mais chama atenção primeiro): hora extra (laranja) >
@@ -3388,8 +3393,8 @@ function colabAcompanhar(){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
-        if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr class="${r.folgaLabel==='Domingo'?'faixa-dom':'faixa-folga'}"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.feriado)return `<tr class="faixa-feriado"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td><td>${r.entrada}</td><td>${r.saida}</td><td>${r.total}</td><td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td><td>${r.janta?'🍽️ Sim':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
       }).join('')
     : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px">Nenhum ponto registrado neste período.</td></tr>`;
@@ -3464,8 +3469,8 @@ function verPontosAnterioresDetalhe(k){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        if(r.domingo)return `<tr style="background:#13162B"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
-        if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr class="${r.folgaLabel==='Domingo'?'faixa-dom':'faixa-folga'}"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.feriado)return `<tr class="faixa-feriado"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td><td>${r.entrada}</td><td>${r.saida}</td><td>${r.total}</td><td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td><td>${r.janta?'🍽️ Sim':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
       }).join('')
     : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px">Nenhum ponto registrado neste período.</td></tr>`;
@@ -4295,9 +4300,8 @@ function adminRegAcompanhar(){
     ? todasLinhas.map(r=>{
         if(r.ferias)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#fff4e0;color:#8a5a00">🏖️ Férias</span></td></tr>`;
         if(r.afastado)return `<tr><td><b>${fmtd(r.data)}</b></td><td colspan="4"></td><td style="text-align:center"><span class="badge" style="background:#EDE9FE;color:#5B21B6">🚷 Afastado</span></td></tr>`;
-        // Domingo em azul e folga da escala em verde — pedido do administrador em 2026-12-22.
-        if(r.domingo)return `<tr style="background:${r.folgaLabel==='Domingo'?'#1D4ED8':'#15803D'}"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
-        if(r.feriado)return `<tr style="background:#E11D48"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.domingo)return `<tr class="${r.folgaLabel==='Domingo'?'faixa-dom':'faixa-folga'}"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-style:italic;color:#fff">${r.folgaLabel}</td><td style="text-align:center;color:#fff">—</td></tr>`;
+        if(r.feriado)return `<tr class="faixa-feriado"><td style="color:#fff"><b>${fmtd(r.data)}</b></td><td colspan="4" style="text-align:center;font-weight:700;color:#fff">Folga — Feriado: ${r.feriado}</td><td style="text-align:center;color:#fff">—</td></tr>`;
         return `<tr><td><b>${fmtd(r.data)}</b><br><small style="color:var(--muted);font-weight:400">${diaSemanaAbrev(r.data)}</small>${r.ajustado?' <span class="badge b-info" style="font-size:10px;padding:2px 6px">ajustado</span>':''}</td><td>${r.entrada}</td><td>${r.saida}</td><td>${r.total}</td><td>${r.extraMin>0?`<span class="badge b-warn">+${r.extra}</span>`:'<span style="color:var(--muted)">—</span>'}</td><td>${r.janta?'🍽️ Sim':'<span style="color:var(--muted)">—</span>'}</td></tr>`;
       }).join('')
     : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px">Nenhum ponto registrado neste período.</td></tr>`;

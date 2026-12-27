@@ -3,27 +3,28 @@
 <title>Restrição de carretas</title>
 <meta name="description" content="Veja se a carreta pode rodar agora e as datas de restrição nas BRs, por estado.">
 <meta property="og:title" content="Restrição de carretas"><meta property="og:description" content="Veja se a carreta pode rodar agora e as datas de restrição nas BRs."><meta property="og:image" content="https://restricao-carretas.pages.dev/icone-512.png?v=3">
-<meta name="theme-color" content="#14171a"><link rel="manifest" href="manifest.json"><link rel="icon" href="icone-192.png?v=3"><link rel="apple-touch-icon" href="icone-180.png?v=3"><meta name="apple-mobile-web-app-title" content="Restrição">
+<meta name="theme-color" content="#0b4aa2"><link rel="manifest" href="manifest.json"><link rel="icon" href="icone-192.png?v=3"><link rel="apple-touch-icon" href="icone-180.png?v=3"><meta name="apple-mobile-web-app-title" content="Restrição">
 <style>
 @font-face{font-family:Overpass;font-weight:400;font-display:swap;src:url(fonte-400.woff2) format("woff2")}
 @font-face{font-family:Overpass;font-weight:600;font-display:swap;src:url(fonte-600.woff2) format("woff2")}
 @font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url(fonte-800.woff2) format("woff2")}
-/* placa de estrada: verde = liberado, amarelo = tem hoje, vermelho = parado agora */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#14171a,#f3f4f2);--soft:light-dark(#545b61,#b3b9bd);--line:light-dark(#d5d8da,#363b40);--red:light-dark(#c8102e,#ff6b7d);--field:light-dark(#f1f2f0,#212529)}
+/* azul da logo; a barra embaixo do painel diz o estado: verde = liberado, amarelo = tem hoje. Vermelho inteiro = parado agora */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#081a36);--ink:light-dark(#0a2a5e,#eef4ff);--soft:light-dark(#4a5f80,#a9bddb);--line:light-dark(#cfdcee,#27436e);--red:light-dark(#c8102e,#ff6b7d);--field:light-dark(#f1f2f0,#212529)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,Arial,sans-serif;overflow-x:clip}
 section,header,footer{padding:clamp(24px,4vw,52px) max(5vw,16px)}section>*,header>*,footer>*{max-width:1000px;margin-inline:auto}
 h1,h2,p{margin:0}h2{font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:800;margin-bottom:14px}
 select,input,button{font:inherit;font-size:17px;min-height:48px;border-radius:8px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);width:100%}
-button{cursor:pointer;font-weight:800}:focus-visible{outline:4px solid #2f7de1;outline-offset:2px}a{color:inherit}
+button{cursor:pointer;font-weight:800;background:#0b4aa2;border-color:#0b4aa2;color:#fff}:focus-visible{outline:4px solid #ffc800;outline-offset:2px}a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{--h:#00673a;--t:#fff;background:var(--h);color:var(--t)}
-header.hoje{--h:#ffc800;--t:#14171a}header.agora{--h:#c8102e;--t:#fff}
-.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.topo p{font-weight:600}
-.topo label{display:flex;align-items:center;gap:8px;font-weight:600}.topo select{width:auto;background:transparent;color:inherit;border-color:currentColor}.topo option{background:#fff;color:#14171a}
+header{--h:#0b4aa2;--t:#fff;--e:#2fbf71;background:var(--h);color:var(--t);border-bottom:12px solid var(--e)}
+header.hoje{--e:#ffc800}header.hoje h1{color:#ffc800}header.agora{--h:#c8102e;--e:#8d0a1f}
+.marca{display:flex;align-items:center;gap:10px}.marca img{flex:none;width:52px;height:52px;border-radius:10px;margin:-4px 0}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:10px}.topo p{font-weight:600;line-height:1.25}
+.topo label{flex:none;display:flex;align-items:center;gap:8px;font-weight:600}.topo select{width:auto;background:transparent;color:inherit;border-color:currentColor}.topo option{background:#fff;color:#14171a}
 h1{font-size:clamp(40px,10vw,84px);line-height:1;font-weight:800;margin-block:28px 10px}
 #det{font-size:clamp(19px,3.4vw,26px);line-height:1.35;max-width:34em}
 .via{position:relative;margin-top:36px;height:72px;background:#2b2f33;border-radius:6px}
@@ -33,7 +34,7 @@ h1{font-size:clamp(40px,10vw,84px);line-height:1;font-weight:800;margin-block:28
 .horas{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin-top:8px}
 </style>
 <header id="topo">
-<div class="topo"><p id="data">Carregando a data</p><label for="uf">Estado <select id="uf"></select></label></div>
+<div class="topo"><div class="marca"><img src="icone-192.png?v=3" alt="" width="52" height="52"><p id="data">Carregando a data</p></div><label for="uf">Estado <select id="uf"></select></label></div>
 <h1 id="st">Restrição de carretas</h1>
 <p id="det">Dias e horários em que carreta acima do limite não roda em pista simples das BRs.</p>
 <div class="via" id="via" role="img" aria-label="Linha do dia, das 0h às 24h"><div id="faixa"></div>
@@ -45,12 +46,12 @@ h1{font-size:clamp(40px,10vw,84px);line-height:1;font-weight:800;margin-block:28
 </header>
 
 <style>
-.op{border-top:6px solid var(--ink);padding:14px 0 26px}.op h3{margin:0 0 6px;font-size:22px;line-height:1.2}.op h3 small{display:block;font-weight:400;color:var(--soft);font-size:15px}
+.op{border-top:6px solid light-dark(#0b4aa2,#5b95ea);padding:14px 0 26px}.op h3{margin:0 0 6px;font-size:22px;line-height:1.2}.op h3 small{display:block;font-weight:400;color:var(--soft);font-size:15px}
 ul{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);line-height:1.2}
 li b{font-size:22px;font-weight:800;display:block}li small{color:var(--soft);font-size:15px}li strong{font-size:18px;white-space:nowrap}
 li em{font-style:normal;font-weight:800;font-size:15px;justify-self:end;text-align:center;padding:7px 11px;border-radius:6px;border:2px solid var(--line)}
-li.agora em{background:#c8102e;border-color:#c8102e;color:#fff}li.hoje em{background:#ffc800;border-color:#ffc800;color:#14171a}li.prox em{border-color:var(--ink)}
+li.agora em{background:#c8102e;border-color:#c8102e;color:#fff}li.hoje em{background:#ffc800;border-color:#ffc800;color:#14171a}li.prox em{border-color:light-dark(#0b4aa2,#5b95ea)}
 li.foi{color:var(--soft)}li.foi b{font-weight:600}li.foi em{font-weight:400}
 #inst{margin-bottom:28px}#como:not(:empty){margin-top:12px}.fonte{color:var(--soft);font-size:15px;margin-top:8px}
 </style>

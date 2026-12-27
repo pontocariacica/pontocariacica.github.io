@@ -56,6 +56,9 @@ h1{text-wrap:balance;font-size:clamp(40px,10vw,84px);line-height:1;font-weight:8
 .mapa g.sel path{stroke:#0a2a5e;stroke-width:4}
 .mapa text{font-size:21px;font-weight:800;text-anchor:middle;fill:#0a2a5e;pointer-events:none}.mapa text.agora{fill:#fff}.mapa text.f{text-anchor:start;fill:var(--ink)}.mapa .fio{stroke:var(--soft);stroke-width:1.5;fill:none}
 .cor{list-style:none;display:grid;gap:8px;margin:0 0 10px;font-weight:600}.cor li{display:flex;gap:10px;align-items:center;padding:0;border:0;line-height:1.3}.cor i{flex:none;width:22px;height:22px;border-radius:5px;background:#cfd8e3}.cor .livre i{background:#a9e0bd}.cor .hoje i{background:#ffc800}.cor .agora i{background:#c8102e}
+.gu{border-top:1px solid var(--line)}.gu:last-child{border-bottom:1px solid var(--line)}.gu summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;cursor:pointer;list-style:none;font-weight:800;font-size:19px;line-height:1.2}.gu summary::-webkit-details-marker{display:none}
+.gu summary span{flex:none;font-size:14px;font-weight:600;padding:5px 9px;border-radius:6px;background:#dff5e6;color:#14693a}.gu .parte{background:#fff0bf;color:#6b4e00}.gu .falta{background:#fde4e4;color:#a3182c}
+.gu p{margin:0 0 10px}.gu .fonte{padding-bottom:12px}
 .leg[hidden]{display:none}
 .leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;font-weight:600}.leg span::before{content:"";display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:8px;vertical-align:-4px;background:#bfeccd;border:2px solid #14693a}.leg .f::before{background:#fbcfd2;border-color:#a3182c}
 .tab{display:grid;grid-template-columns:auto 1fr;gap:0;margin:0 0 14px}.tab>*{margin:0;padding-right:18px!important;padding:10px 0;border-top:1px solid var(--line)}.tab dd{font-weight:800}
@@ -77,6 +80,8 @@ li.foi{color:var(--soft)}li.foi b{font-weight:600}li.foi em{font-weight:400}
 <h2 style="margin-top:36px">Quais carretas param</h2><p style="margin-bottom:14px">Cegonha, bitrem ou qualquer carreta que passe de <b>um</b> destes limites:</p>
 <dl class="tab"><dt>Largura</dt><dd>2,60 m</dd><dt>Altura</dt><dd>4,40 m</dd><dt>Comprimento</dt><dd>19,80 m</dd><dt>Peso total</dt><dd>58,5 toneladas</dd><dt>Onde vale</dt><dd>Pista simples das BRs</dd><dt>Tem AET?</dt><dd>Para do mesmo jeito</dd></dl>
 <p style="margin-bottom:28px">Fora dos dias e horários da lista, pode rodar normal. Rodovia estadual e cidade podem ter regra própria.</p>
+<h2>Guia da viagem</h2><p style="margin-bottom:14px">Toque em um assunto para abrir. Se a placa disser outra coisa, vale a placa.</p>
+<div id="guia" style="margin-bottom:28px"></div>
 <p class="fonte">Painel informativo, não é site da PRF. Datas das Portarias DIOP/PRF nº 121 (fim de ano 2026) e <a href="https://www.in.gov.br/web/dou/-/portaria-diop/prf-n-205-de-18-de-dezembro-de-2026-752250099">nº 205</a> (2027), conferidas em <span id="conf">27/12/2026</span>. As de 2027 ainda serão comparadas com o Diário Oficial. A PRF pode mudar datas e horários. Usa a hora do seu aparelho. Mapa: svg-maps, de Victor Cazanave (CC BY 4.0).</p></section>
 
 <script>{
@@ -130,7 +135,11 @@ async function carregar(){
     OPS=d.operacoes.map(o=>[o.nome,{t:o.obs,falta:o.confirmar},o.ufs,...o.dias.map(([x,a,b])=>[x,[a,b]])]);$('conf').textContent=d.conferido;pintar();
   }catch(e){if(!OPS.length){$('st').textContent='Sem conexão';$('det').textContent='Abra uma vez com internet para carregar as datas. Na dúvida, ligue 191 (PRF).'}}
 }
-carregar();setInterval(()=>OPS.length&&pintar(),30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregar()});
+// guia: textos do guia.json; **assim** vira negrito
+async function guia(){try{const d=await(await fetch('guia.json')).json(),N={ok:'Completo',parte:'Em parte',falta:'Falta cadastrar'};
+  $('guia').innerHTML=d.itens.map(x=>`<details class="gu"><summary>${x.t}<span class="${x.s}">${N[x.s]}</span></summary>${x.l.map(p=>`<p>${p.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</p>`).join('')}${x.f.length?`<p class="fonte">Fonte: ${x.f.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ')}. Conferido em ${d.conferido}.</p>`:''}</details>`).join('');
+}catch(e){$('guia').textContent='Abra uma vez com internet para carregar o guia.'}}
+guia();carregar();setInterval(()=>OPS.length&&pintar(),30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregar()});
 // instalar: Android abre o aviso do navegador; iPhone precisa do passo manual
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let aviso=null;const solto=!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);

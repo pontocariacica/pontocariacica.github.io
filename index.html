@@ -27,26 +27,28 @@ header.hoje{--e:#ffc800}header.hoje h1{color:#ffc800}header.agora{--h:#c8102e;--
 .topo label{flex:none;display:flex;align-items:center;gap:8px;font-weight:600}.topo select{width:auto;background:transparent;color:inherit;border-color:currentColor}.topo option{background:#fff;color:#14171a}
 h1{font-size:clamp(40px,10vw,84px);line-height:1;font-weight:800;margin-block:28px 10px}
 #det{font-size:clamp(19px,3.4vw,26px);line-height:1.35;max-width:34em}
-.via{position:relative;margin-top:36px;height:72px;background:#2b2f33;border-radius:6px}
+.via{position:relative;margin-top:48px;height:72px;background:#2b2f33;border-radius:6px}
 .via::after{content:"";position:absolute;inset:50% 0 auto;border-top:4px dashed #ffc800;margin-top:-2px}
 .via i{position:absolute;inset-block:0;z-index:1;background:repeating-linear-gradient(45deg,#c8102e 0 12px,#fff 12px 24px);border-inline:3px solid #fff}
-#cam{position:absolute;z-index:2;bottom:20px;width:clamp(96px,22vw,150px);transform:translateX(-50%)}
+/* placa em cima do horário proibido */
+.via b{position:absolute;z-index:3;top:50%;transform:translate(-50%,-50%);background:#ffc800;color:#14171a;border:3px solid #14171a;outline:3px solid #ffc800;border-radius:5px;padding:7px 8px 4px;font-size:clamp(15px,2.6vw,22px);line-height:1;font-weight:800;letter-spacing:.02em}
+#agora{position:absolute;z-index:2;inset:-6px auto -6px;width:4px;margin-left:-2px;background:#fff;border-radius:2px}
+#agora span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-weight:600;font-size:15px;line-height:1.4}
 .horas{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin-top:8px}
 </style>
 <header id="topo">
 <div class="topo"><div class="marca"><img src="icone-192.png?v=3" alt="" width="52" height="52"><p id="data">Carregando a data</p></div><label for="uf">Estado <select id="uf"></select></label></div>
 <h1 id="st">Restrição de carretas</h1>
 <p id="det">Dias e horários em que carreta acima do limite não roda em pista simples das BRs.</p>
-<div class="via" id="via" role="img" aria-label="Linha do dia, das 0h às 24h"><div id="faixa"></div>
-<svg id="cam" viewBox="0 0 150 62" aria-hidden="true"><path d="M2 44h104v6H2zM4 22h98v5H4z" fill="#f3f4f2"/><path d="M8 27v17M54 27v17M99 27v17" stroke="#f3f4f2" stroke-width="4"/>
-<g id="car"><path d="M10 20c1-6 6-5 9-10 1-2 3-2 5-2h8c3 0 5 5 8 6 5 1 5 3 5 6z" fill="#2f7de1"/><path d="M22 14l3-4h4v4zM31 10h3l3 4h-6z" fill="#dff0ff"/></g><use href="#car" x="50"/><use href="#car" y="22" x="1"/><use href="#car" y="22" x="50"/>
-<path d="M110 50V16q0-4 4-4h18q4 0 6 4l7 16q2 3 2 7v11z" fill="#f3f4f2"/><path d="M126 17h7l7 15h-14z" fill="#2b2f33"/><path d="M110 40h37v3h-37z" fill="#c8102e"/>
-<g fill="#111" stroke="#c9ced2" stroke-width="3"><circle cx="20" cy="53" r="7"/><circle cx="38" cy="53" r="7"/><circle cx="82" cy="53" r="7"/><circle cx="120" cy="53" r="7"/><circle cx="138" cy="53" r="7"/></g></svg></div>
+<div class="via" id="via" role="img" aria-label="Linha do dia, das 0h às 24h"><div id="faixa"></div><div id="agora"><span>agora</span></div></div>
 <div class="horas"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
 </header>
 
 <style>
-.op{border-top:6px solid light-dark(#0b4aa2,#5b95ea);padding:14px 0 26px}.op h3{margin:0 0 6px;font-size:22px;line-height:1.2}.op h3 small{display:block;font-weight:400;color:var(--soft);font-size:15px}
+/* verde claro = data confirmada, vermelho claro = ainda falta confirmar */
+.op{color-scheme:light;color:var(--ink);--c:light-dark(#dff5e6,#12402a);--k:light-dark(#14693a,#8fe3b0);--soft:light-dark(#40566f,#c3d3e8);--line:light-dark(#a9d8ba,#2b6a48);background:var(--c);border-radius:10px;padding:16px 14px 6px;margin-bottom:16px}
+.op.falta{--c:light-dark(#fde4e4,#4a1f28);--k:light-dark(#a3182c,#ffb3bd);--line:light-dark(#f0b9be,#7d3d49)}
+.op h3{margin:0 0 10px;font-size:22px;line-height:1.2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px}.op h3 span{color:var(--k);font-size:16px}.op h3 small{flex-basis:100%;font-weight:400;color:var(--soft);font-size:15px}
 ul{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);line-height:1.2}
 li b{font-size:22px;font-weight:800;display:block}li small{color:var(--soft);font-size:15px}li strong{font-size:18px;white-space:nowrap}
@@ -57,7 +59,7 @@ li.foi{color:var(--soft)}li.foi b{font-weight:600}li.foi em{font-weight:400}
 </style>
 <section><div id="inst" hidden><button id="instalar">Instalar no celular</button><p id="como" role="status"></p></div>
 <h2>Datas das restrições</h2><p id="regra" style="margin-bottom:20px;max-width:44em"></p><div id="cal"></div>
-<p class="fonte">Painel informativo, não é site da PRF. Datas das Portarias DIOP/PRF nº 121 (fim de ano 2026) e <a href="https://www.in.gov.br/web/dou/-/portaria-diop/prf-n-205-de-18-de-dezembro-de-2026-752250099">nº 205</a> (2027), conferidas em <span id="conf">27/12/2026</span>. As de 2027 marcadas "a confirmar" ainda serão comparadas com o Diário Oficial. A PRF pode mudar datas e horários. Usa a hora do seu aparelho.</p></section>
+<p class="fonte">Painel informativo, não é site da PRF. Datas das Portarias DIOP/PRF nº 121 (fim de ano 2026) e <a href="https://www.in.gov.br/web/dou/-/portaria-diop/prf-n-205-de-18-de-dezembro-de-2026-752250099">nº 205</a> (2027), conferidas em <span id="conf">27/12/2026</span>. As de 2027 em vermelho claro, "a confirmar", ainda serão comparadas com o Diário Oficial. A PRF pode mudar datas e horários. Usa a hora do seu aparelho.</p></section>
 
 <script>{
 const $=i=>document.getElementById(i),LIVRE=['AC','AM','AP','PA','RR'];
@@ -82,18 +84,18 @@ function pintar(){
   else if(LIVRE.includes(u)){$('st').textContent='Sem restrição';$('det').textContent=`${u} está fora do calendário da PRF. Se for entrar em outro estado, troque o estado e confira.`}
   else if(p){$('st').textContent='Liberado hoje';$('det').textContent=(hoje.length?'A restrição de hoje já acabou. ':'')+seg}
   else{$('st').textContent='Confira na PRF';$('det').textContent='O calendário deste painel terminou. Veja se já saiu um novo.'}
-  $('faixa').innerHTML=hoje.map(x=>`<i style="left:${x.h[0]/.24}%;width:${(x.h[1]-x.h[0])/.24}%"></i>`).join('');
-  $('cam').style.left=Math.min(88,Math.max(12,(n.getHours()+n.getMinutes()/60)/.24))+'%';
+  $('faixa').innerHTML=hoje.map(x=>`<i style="left:${x.h[0]/.24}%;width:${(x.h[1]-x.h[0])/.24}%"></i><b style="left:${(x.h[0]+x.h[1])/.48}%">RESTRIÇÃO</b>`).join('');
+  $('agora').style.left=Math.min(94,Math.max(6,(n.getHours()+n.getMinutes()/60)/.24))+'%';
   $('via').setAttribute('aria-label',hoje.length?'Hoje proibido '+hoje.map(x=>`das ${x.h[0]}h às ${x.h[1]}h`).join(' e '):'Hoje sem restrição');
   $('regra').textContent=(LIVRE.includes(u)?'':'Vale para cegonha, bitrem e qualquer carreta acima de 2,60 m de largura, 4,40 m de altura, 19,80 m de comprimento ou 58,5 t, em pista simples das BRs. AET não libera. ')+(LIVRE.includes(u)?`${u} não tem restrição no calendário da PRF.`:u==='MS'?'Em MS a restrição vale só no fim de ano.':u==='RO'?'Em RO, na pista simples, vale só no fim de ano. No Carnaval há restrição na pista dupla da BR-319, do km 140 ao 144,4.':u==='SP'?'Em SP, na operação Nossa Senhora Aparecida, também há trechos de pista dupla restritos na BR-116, BR-459 e BR-488, com dias inteiros entre 02 e 12/10. Confira a portaria.':`Datas de ${u}. Fora desses horários, pode rodar normal.`);
   // situação de cada data; o que já acabou por inteiro sai da lista
   const sit=(d,h)=>{const i=quando(d,h[0]),f=quando(d,h[1]);return f<=n?['foi','Encerrada']:i<=n?['agora','Valendo agora']:d===iso?['hoje',`Hoje, às ${h[0]}h`]:p&&p.d===d?['prox','Próxima']:['','Em '+falta(quando(d,0)-quando(iso,0))]};
-  $('cal').innerHTML=OPS.filter(o=>vale(o,u)&&o.slice(3).some(([d,h])=>quando(d,h[1])>n)).map(([nome,obs,ufs,...l])=>`<div class="op"><h3>${nome}${obs?`<small>${obs}</small>`:''}</h3><ul>${l.map(([d,h])=>{const[c,t]=sit(d,h);return`<li class="${c}"><span><b>${dd(d)}</b><small>${sem(d)}</small></span><strong>${h[0]}h às ${h[1]}h</strong><em>${t}</em></li>`}).join('')}</ul></div>`).join('');
+  $('cal').innerHTML=OPS.filter(o=>vale(o,u)&&o.slice(3).some(([d,h])=>quando(d,h[1])>n)).map(([nome,obs,ufs,...l])=>`<div class="op${obs.falta?' falta':''}"><h3>${nome}<span>${obs.falta?'A confirmar':'Confirmada'}</span>${obs.t?`<small>${obs.t}</small>`:''}</h3><ul>${l.map(([d,h])=>{const[c,t]=sit(d,h);return`<li class="${c}"><span><b>${dd(d)}</b><small>${sem(d)}</small></span><strong>${h[0]}h às ${h[1]}h</strong><em>${t}</em></li>`}).join('')}</ul></div>`).join('');
 }
 $('uf').onchange=()=>{gravar('uf',$('uf').value);if(OPS.length)pintar()};
 async function carregar(){
   try{const r=await fetch('datas.json'),d=await r.json();
-    OPS=d.operacoes.map(o=>[o.nome,[o.obs,o.confirmar?'A confirmar':''].filter(Boolean).join('. '),o.ufs,...o.dias.map(([x,a,b])=>[x,[a,b]])]);$('conf').textContent=d.conferido;pintar();
+    OPS=d.operacoes.map(o=>[o.nome,{t:o.obs,falta:o.confirmar},o.ufs,...o.dias.map(([x,a,b])=>[x,[a,b]])]);$('conf').textContent=d.conferido;pintar();
   }catch(e){if(!OPS.length){$('st').textContent='Sem conexão';$('det').textContent='Abra uma vez com internet para carregar as datas. Na dúvida, ligue 191 (PRF).'}}
 }
 carregar();setInterval(()=>OPS.length&&pintar(),30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregar()});

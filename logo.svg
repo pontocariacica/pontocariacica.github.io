@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><clipPath id="e"><path d="M256 40C290 66 344 76 404 66C414 60 424 66 428 76C452 140 456 214 432 286C404 368 338 430 256 474C174 430 108 368 80 286C56 214 60 140 84 76C88 66 98 60 108 66C168 76 222 66 256 40Z"/></clipPath></defs>
-<rect width="512" height="512" fill="#ffc800"/>
+<rect width="512" height="512" fill="#0b4aa2"/>
 <g transform="translate(256 256) scale(.8) translate(-256 -257)">
-<path d="M256 40C290 66 344 76 404 66C414 60 424 66 428 76C452 140 456 214 432 286C404 368 338 430 256 474C174 430 108 368 80 286C56 214 60 140 84 76C88 66 98 60 108 66C168 76 222 66 256 40Z" fill="#14171a" stroke="#14171a" stroke-width="34" stroke-linejoin="round"/>
-<g clip-path="url(#e)"><path d="M0 0h512v512H0z" fill="#fff"/><path d="M0 0h512v164H0z" fill="#c8102e"/>
-<path d="M0 164h512v14H0z" fill="#14171a"/><path d="M176 512L216 330h80l40 182z" fill="#2b2f33"/><path d="M250 396h12l3 26h-18zM246 436h20l4 40h-28z" fill="#ffc800"/></g>
+<path d="M256 40C290 66 344 76 404 66C414 60 424 66 428 76C452 140 456 214 432 286C404 368 338 430 256 474C174 430 108 368 80 286C56 214 60 140 84 76C88 66 98 60 108 66C168 76 222 66 256 40Z" fill="#fff" stroke="#fff" stroke-width="34" stroke-linejoin="round"/>
+<g clip-path="url(#e)"><path d="M0 0h512v512H0z" fill="#fff"/><path d="M0 0h512v164H0z" fill="#0b4aa2"/>
+<path d="M0 164h512v14H0z" fill="#ffc800"/><path d="M176 512L216 330h80l40 182z" fill="#2b2f33"/><path d="M250 396h12l3 26h-18zM246 436h20l4 40h-28z" fill="#ffc800"/></g>
 <text x="256" y="150" text-anchor="middle" font-family="Overpass,Liberation Sans,sans-serif" font-weight="800" font-size="88" fill="#fff">BR</text>
-<g><path d="M156 372v-20h36v20q0 12-18 12t-18-12zM320 372v-20h36v20q0 12-18 12t-18-12z" fill="#14171a"/>
-<path d="M170 210q2-16 18-16h136q16 0 18 16l14 84v62H156v-62z" fill="#14171a"/>
-<path d="M188 214h136l11 66H177z" fill="#bfe0f5"/><path d="M252 214h8v66h-8z" fill="#14171a"/>
+<g><path d="M156 372v-20h36v20q0 12-18 12t-18-12zM320 372v-20h36v20q0 12-18 12t-18-12z" fill="#0a2a5e"/>
+<path d="M170 210q2-16 18-16h136q16 0 18 16l14 84v62H156v-62z" fill="#0a2a5e"/>
+<path d="M188 214h136l11 66H177z" fill="#bfe0f5"/><path d="M252 214h8v66h-8z" fill="#0a2a5e"/>
 <path d="M200 302h112v10H200zM200 320h112v10H200z" fill="#ffc800"/><circle cx="178" cy="318" r="12" fill="#ffc800"/><circle cx="334" cy="318" r="12" fill="#ffc800"/>
-<path d="M150 230h-14q-6 0-6 6v36q0 6 6 6h14zM362 230h14q6 0 6 6v36q0 6-6 6h-14z" fill="#14171a"/></g></g></svg>
+<path d="M150 230h-14q-6 0-6 6v36q0 6 6 6h14zM362 230h14q6 0 6 6v36q0 6-6 6h-14z" fill="#0a2a5e"/></g></g></svg>

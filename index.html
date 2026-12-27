@@ -76,14 +76,14 @@ let feito,OPS=[]; // vem do datas.json: [operação, observação, estados, [dia
 const UFS='AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
 $('uf').innerHTML='<option value="BR">Brasil</option>'+UFS.map(u=>`<option>${u}</option>`).join('');
 const ler=(k,d)=>{try{return localStorage.getItem('rc-'+k)??d}catch(e){return d}},gravar=(k,v)=>{try{localStorage.setItem('rc-'+k,v)}catch(e){}};
-$('uf').value=ler('uf','BR');if(!$('uf').value)$('uf').value='BR';
+$('uf').value=ler('estado','BR');if(!$('uf').value)$('uf').value='BR';
 // BR = Brasil inteiro: mostra todas e diz em quais estados cada uma vale
 const vale=(o,u)=>u==='BR'?true:LIVRE.includes(u)?false:o[2]?o[2].includes(u):u==='MS'||u==='RO'?o[0].startsWith('Fim de ano'):true;
 const junta=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0];
-const onde=(o,u)=>[u==='BR'&&!o[2]?'Vale no Brasil, menos '+junta(UFS.filter(x=>!vale(o,x))):'',o[1].t].filter(Boolean).join('. ');
+const onde=o=>[!o[2]?'Vale no Brasil, menos '+junta(UFS.filter(x=>!vale(o,x))):'',o[1].t].filter(Boolean).join('. ');
 const quando=(d,h)=>{const[a,m,x]=d.split('-').map(Number);return new Date(a,m-1,x,h)};
 const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'],dd=d=>d.slice(8)+'/'+d.slice(5,7),sem=d=>SEM[quando(d,12).getDay()];
-const lista=u=>OPS.filter(o=>vale(o,u)).flatMap(o=>o.slice(3).map(([d,h])=>({n:o[0],nota:onde(o,u),d,h,i:quando(d,h[0]),f:quando(d,h[1])})));
+const lista=u=>OPS.filter(o=>vale(o,u)).flatMap(o=>o.slice(3).map(([d,h])=>({n:o[0],nota:u==='BR'?onde(o):o[1].t,d,h,i:quando(d,h[0]),f:quando(d,h[1])})));
 const falta=ms=>{const m=Math.ceil(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return d?`${d} ${d>1?'dias':'dia'}${h?` e ${h}h`:''}`:h?`${h}h${r?` e ${r}min`:''}`:`${r}min`};
 function pintar(){
   const u=$('uf').value,n=new Date(),L=lista(u),iso=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-');
@@ -99,15 +99,15 @@ function pintar(){
   $('faixa').innerHTML=hoje.map(x=>`<i style="left:${x.h[0]/.24}%;width:${(x.h[1]-x.h[0])/.24}%"></i><b style="left:${(x.h[0]+x.h[1])/.48}%">RESTRIÇÃO</b>`).join('');
   $('agora').style.left=Math.min(94,Math.max(6,(n.getHours()+n.getMinutes()/60)/.24))+'%';
   $('via').setAttribute('aria-label',hoje.length?'Hoje proibido '+hoje.map(x=>`das ${x.h[0]}h às ${x.h[1]}h`).join(' e '):'Hoje sem restrição');
-  $('regra').textContent=u==='BR'?'Brasil inteiro. Para ver só o seu estado, escolha lá em cima.':LIVRE.includes(u)?`${u} não tem restrição no calendário da PRF.`:u==='MS'?'Em MS a restrição vale só no fim de ano.':u==='RO'?'Em RO, na pista simples, vale só no fim de ano. No Carnaval há restrição na pista dupla da BR-319, do km 140 ao 144,4.':u==='SP'?'Em SP, na operação Nossa Senhora Aparecida, também há trechos de pista dupla restritos na BR-116, BR-459 e BR-488, com dias inteiros entre 02 e 12/10. Confira a portaria.':`Datas que valem em ${u}.`;
+  $('regra').textContent=u==='BR'?'Brasil inteiro. Para ver só o seu estado, escolha lá em cima.':LIVRE.includes(u)?`${u} não tem restrição no calendário da PRF.`:u==='MS'?'Em MS a restrição vale só no fim de ano.':u==='RO'?'Em RO, na pista simples, vale só no fim de ano. No Carnaval há restrição na pista dupla da BR-319, do km 140 ao 144,4.':u==='SP'?'Em SP, na operação Nossa Senhora Aparecida, também há trechos de pista dupla restritos na BR-116, BR-459 e BR-488, com dias inteiros entre 02 e 12/10. Confira a portaria.':`Você está vendo só ${u}, mas estas datas não são só daí: cada uma diz onde vale. Para ver tudo, escolha Brasil lá em cima.`;
   // situação de cada data; o que já acabou por inteiro sai da lista
   const sit=(d,h)=>{const i=quando(d,h[0]),f=quando(d,h[1]);return f<=n?['foi','Encerrada']:i<=n?['agora','Valendo agora']:d===iso?['hoje',`Hoje, às ${h[0]}h`]:p&&p.d===d?['prox','Próxima']:['','Em '+falta(quando(d,0)-quando(iso,0))]};
   // só a operação mais próxima começa aberta; refaz a lista apenas quando algo mudou, para não fechar o que a pessoa abriu
-  const h=OPS.filter(o=>vale(o,u)&&o.slice(3).some(([d,h])=>quando(d,h[1])>n)).map((o,k)=>{const[nome,obs,ufs,...l]=o,nota=onde(o,u);
+  const h=OPS.filter(o=>vale(o,u)&&o.slice(3).some(([d,h])=>quando(d,h[1])>n)).map((o,k)=>{const[nome,obs,ufs,...l]=o,nota=onde(o);
     return`<details class="op${obs.falta?' falta':''}"${k?'':' open'}><summary><h3>${nome}</h3><span class="sit">${obs.falta?'A confirmar':'Confirmada'}</span><span class="per">${dd(l[0][0])} a ${dd(l.at(-1)[0])}</span><span class="abre"></span></summary>${nota?`<p class="nota">${nota}.</p>`:''}<ul>${l.map(([d,h])=>{const[c,t]=sit(d,h);return`<li class="${c}"><span><b>${dd(d)}</b><small>${sem(d)}</small></span><strong>${h[0]}h às ${h[1]}h</strong><em>${t}</em></li>`}).join('')}</ul></details>`}).join('');
   $('leg').hidden=!h;if(h!==feito)$('cal').innerHTML=feito=h;
 }
-$('uf').onchange=()=>{gravar('uf',$('uf').value);if(OPS.length)pintar()};
+$('uf').onchange=()=>{gravar('estado',$('uf').value);if(OPS.length)pintar()};
 async function carregar(){
   try{const r=await fetch('datas.json'),d=await r.json();
     OPS=d.operacoes.map(o=>[o.nome,{t:o.obs,falta:o.confirmar},o.ufs,...o.dias.map(([x,a,b])=>[x,[a,b]])]);$('conf').textContent=d.conferido;pintar();

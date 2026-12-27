@@ -137,7 +137,7 @@ async function carregar(){
 }
 // guia: textos do guia.json; **assim** vira negrito
 async function guia(){try{const d=await(await fetch('guia.json')).json(),N={ok:'Completo',parte:'Em parte',falta:'Falta cadastrar'};
-  $('guia').innerHTML=d.itens.map(x=>`<details class="gu"><summary>${x.t}<span class="${x.s}">${N[x.s]}</span></summary>${x.l.map(p=>`<p>${p.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</p>`).join('')}${x.f.length?`<p class="fonte">Fonte: ${x.f.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ')}. Conferido em ${d.conferido}.</p>`:''}</details>`).join('');
+  $('guia').innerHTML=d.itens.map(x=>`<details class="gu"><summary>${x.t}<span class="${x.s}">${N[x.s]}</span></summary>${x.l.map(p=>`<p>${p.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</p>`).join('')}${x.f.length?`<p class="fonte">Fonte: ${x.f.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ')}. Consultado em ${d.conferido}.</p>`:''}</details>`).join('');
 }catch(e){$('guia').textContent='Abra uma vez com internet para carregar o guia.'}}
 guia();carregar();setInterval(()=>OPS.length&&pintar(),30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregar()});
 // instalar: Android abre o aviso do navegador; iPhone precisa do passo manual

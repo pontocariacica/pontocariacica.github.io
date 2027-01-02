@@ -2103,7 +2103,14 @@ function jantaHist(){
 function jantaConfigEm(data){
   const h=jantaHist();
   const k=Object.keys(h).filter(x=>x<=data).sort().pop();
-  return k===undefined?JANTA_PADRAO:h[k];
+  return k===undefined?JANTA_PADRAO:jantaNoite(h[k]);
+}
+// Janta é sempre à tarde/noite. Em celular com relógio AM/PM o campo de hora gravou "06:59" no lugar
+// de 18:59, e aí TODA saída do dia virava janta (relatado em 2027-01-02). Um corte salvo de manhã é
+// lido como o mesmo horário da noite; a tela agora só oferece de 12h a 23h, em 24 horas.
+function jantaNoite(v){
+  if(!v||v>='12:00')return v;
+  return String(+v.slice(0,2)+12).padStart(2,'0')+v.slice(2);
 }
 function jantaCorteEm(data){return jantaConfigEm(data)||'99:99';}
 function jantaCorte(){return jantaCorteEm(todayKey());}
@@ -4203,9 +4210,11 @@ function adminManualPunch(){
     </div>
     <div class="card">
       <h3 style="margin-top:0">🍽️ Horário de corte da janta</h3>
-      <div class="sub">Uma Saída registrada DEPOIS desse horário conta como janta. Deixe vazio e salve para ninguém ter janta. Vale para o período aberto agora (desde ${fmtd(dateKey(currentPeriod().start))}) e os próximos; os períodos anteriores não mudam.</div>
+      <div class="sub">Uma Saída registrada DEPOIS desse horário conta como janta. Nunca aparece janta em quem saiu até esse horário. Escolha “Sem janta” e salve para ninguém ter. Vale para o período aberto agora (desde ${fmtd(dateKey(currentPeriod().start))}) e os próximos; os períodos anteriores não mudam.</div>
       <div class="row2" style="align-items:flex-end">
-        <div class="field" style="margin-top:0"><label>Considerar janta após</label><input class="input" type="time" id="jantaCorteInput" value="${jantaDesligada()?'':jantaCorte()}"></div>
+        <div class="field" style="margin-top:0"><label>Considerar janta após (24 horas)</label><div style="display:flex;gap:8px;align-items:center">
+          <select class="input" id="jantaCorteH" aria-label="Hora da janta"><option value="">Sem janta</option>${Array.from({length:12},(_,i)=>String(i+12)).map(h=>`<option value="${h}"${!jantaDesligada()&&jantaCorte().slice(0,2)===h?' selected':''}>${h}h</option>`).join('')}</select><b>:</b>
+          <select class="input" id="jantaCorteM" aria-label="Minutos da janta">${Array.from({length:60},(_,i)=>String(i).padStart(2,'0')).map(m=>`<option value="${m}"${!jantaDesligada()&&jantaCorte().slice(3)===m?' selected':''}>${m}</option>`).join('')}</select></div></div>
         <button class="btn primary" style="margin-bottom:2px" onclick="salvarJantaCorte()">Salvar</button>
       </div>
       <div class="sub" style="margin-top:8px">Valendo agora: <b>${jantaDesligada()?'sem janta':'saída depois de '+jantaCorte()}</b></div>
@@ -4218,9 +4227,7 @@ function adminManualPunch(){
   </div>`;
 }
 function salvarJantaCorte(){
-  const v=document.getElementById('jantaCorteInput').value;
-  // Campo pela metade (ex.: "23:--") também chega aqui como vazio — avisa em vez de desligar a janta.
-  if(document.getElementById('jantaCorteInput').validity.badInput){toast('Horário incompleto','Complete a hora e os minutos, ou apague tudo para desligar a janta.','err');return;}
+  const h=document.getElementById('jantaCorteH').value,v=h?h+':'+document.getElementById('jantaCorteM').value:'';
   const ini=dateKey(currentPeriod().start);
   setConfig('jantaHist',{...jantaHist(),[ini]:v});
   setConfig('jantaCorte',v);
